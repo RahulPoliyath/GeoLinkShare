@@ -162,7 +162,7 @@ export default function HomePage() {
 
   return (
     <div
-      className={`min-h-[100dvh] w-full max-w-full overflow-x-clip flex flex-col relative text-slate-900 dark:text-slate-100 ${
+      className={`min-h-[100dvh] flex flex-col relative text-slate-900 dark:text-slate-100 ${
         isWebglStageTab ? 'webgl-stage-active' : ''
       }`}
     >

@@ -119,9 +119,6 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
     renderer.setSize(width, height);
     renderer.setClearColor(0x090308, 1);
 
-    renderer.domElement.style.display = 'block';
-    renderer.domElement.style.width = '100%';
-    renderer.domElement.style.height = '100%';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();

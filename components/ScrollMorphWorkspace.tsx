@@ -407,7 +407,7 @@ export function ScrollMorphWorkspace({
   }, [links.length]);
 
   return (
-    <div ref={rootRef} className="relative z-10 w-full max-w-full overflow-x-clip">
+    <div ref={rootRef} className="relative z-10">
       <div data-morph-span className="space-y-4">
         {/* ==================== CHAPTER 00: CORE URL SHORTENER ==================== */}
         <section
@@ -541,7 +541,7 @@ export function ScrollMorphWorkspace({
                           onFocus={() => setHoveredBar(idx)}
                           onBlur={() => setHoveredBar(null)}
                           onClick={() => triggerCosmicBurst(0.85)}
-                          className="group flex-1 min-w-0 h-full flex flex-col items-center justify-end gap-2 focus:outline-none"
+                          className="group flex-1 h-full flex flex-col items-center justify-end gap-2 focus:outline-none"
                           aria-label={`Inspect ${bar.label}`}
                         >
                           <div className="w-full flex-1 flex items-end">
@@ -779,11 +779,11 @@ export function ScrollMorphWorkspace({
                     <button
                       type="button"
                       onClick={() => onNavigateTab('security')}
-                      className="group inline-flex flex-wrap items-center justify-center gap-2 min-h-[44px] max-w-full px-4 sm:px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold transition-all shadow-lg shadow-sky-500/25 active:scale-[0.98]"
+                      className="group inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold transition-all shadow-lg shadow-sky-500/25 active:scale-[0.98] whitespace-nowrap"
                     >
-                      <ShieldCheck className="w-4 h-4 shrink-0" />
+                      <ShieldCheck className="w-4 h-4" />
                       <span>Inspect Security Architecture</span>
-                      <ArrowRight className="w-3.5 h-3.5 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" />
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
                     </button>
                   </MagneticShell>
 
