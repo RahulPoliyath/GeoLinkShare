@@ -296,7 +296,7 @@ export default function VerifyLocationClient({ code }: { code: string }) {
                     status === 'verifying'
                   }
                   onClick={() => void handleNormalBrowserLocation()}
-                  className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-medium text-sm transition-all shadow-md shadow-indigo-500/25 disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 px-3 sm:px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-medium text-xs min-[360px]:text-sm text-center transition-all shadow-md shadow-indigo-500/25 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {policyLoading || status === 'acquiring' || status === 'verifying' ? (
                     <>
@@ -439,7 +439,7 @@ export default function VerifyLocationClient({ code }: { code: string }) {
                     status === 'verifying'
                   }
                   onClick={() => handleAcquireAndVerifyPrecision(strictBlocked ? 15000 : 9000)}
-                  className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-medium text-sm transition-all shadow-md shadow-indigo-500/25 disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 px-3 sm:px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-medium text-xs min-[360px]:text-sm text-center transition-all shadow-md shadow-indigo-500/25 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {status === 'acquiring' || status === 'verifying' ? (
                     <>

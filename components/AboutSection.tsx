@@ -281,7 +281,7 @@ function AboutTransitionBridge({
       data-about-bridge
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="relative min-h-[44vh] sm:min-h-[54vh] lg:min-h-[60vh] flex items-center justify-center py-12 sm:py-16 px-3 sm:px-6 select-none"
+      className="relative min-h-[44vh] sm:min-h-[54vh] lg:min-h-[60vh] overflow-hidden flex items-center justify-center py-12 sm:py-16 px-3 sm:px-6 select-none"
     >
       {/* Open vertical cosmic conduit */}
       <div
@@ -686,7 +686,7 @@ export function AboutSection({ stageStateRef, onNavigateTab }: AboutSectionProps
   const stageProgress = (activeStageIdx + 1) / ARCHITECTURE_STAGES.length;
 
   return (
-    <div ref={rootRef} className="relative z-10 w-full max-w-7xl mx-auto py-2 sm:py-4">
+    <div ref={rootRef} className="relative z-10 w-full max-w-7xl mx-auto overflow-x-clip py-2 sm:py-4">
       <div data-about-morph-span className="space-y-2 sm:space-y-4">
         {/* ==================== SECTION 01: PLATFORM BRIEFING ==================== */}
         <section
@@ -942,7 +942,7 @@ export function AboutSection({ stageStateRef, onNavigateTab }: AboutSectionProps
             <div
               role="tablist"
               aria-label="Guide view mode"
-              className="grid grid-cols-2 sm:flex items-center gap-1 p-1 rounded-xl bg-slate-200/75 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/10 self-stretch sm:self-auto"
+              className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:flex items-center gap-1 p-1 rounded-xl bg-slate-200/75 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/10 self-stretch sm:self-auto"
             >
               {(
                 [
@@ -961,7 +961,7 @@ export function AboutSection({ stageStateRef, onNavigateTab }: AboutSectionProps
                       setGuideTab(tab.id);
                       triggerCosmicBurst(0.65);
                     }}
-                    className={`relative min-h-[40px] px-3.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                    className={`relative min-h-[40px] min-w-0 px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                       selected
                         ? 'text-slate-900 dark:text-white'
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -1194,7 +1194,7 @@ export function AboutSection({ stageStateRef, onNavigateTab }: AboutSectionProps
                   </h2>
                 </div>
               </div>
-              <span className="font-mono text-xs font-semibold text-rose-600 dark:text-rose-400 shrink-0">
+              <span className="font-mono text-xs font-semibold text-rose-600 dark:text-rose-400 break-words">
                 Serious Criminal Offense · Imprisonment Applicable
               </span>
             </div>

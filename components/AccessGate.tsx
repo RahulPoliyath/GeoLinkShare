@@ -314,6 +314,7 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        className="w-full max-w-full overflow-x-clip"
       >
         {children}
       </motion.div>
@@ -576,25 +577,25 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
             </section>
 
             {/* 5. Responsive Decision Footer (Single-Row Side-by-Side Across Phones, Tablets & Laptops) */}
-            <footer className="shrink-0 grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2.5 sm:gap-4 pt-2 sm:pt-3 border-t border-slate-200/75 dark:border-white/10">
+            <footer className="shrink-0 grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2 sm:gap-4 pt-2 sm:pt-3 border-t border-slate-200/75 dark:border-white/10">
               <button
                 type="button"
                 onClick={() => submitTermsDecision(false)}
                 disabled={submittingAction !== null}
-                className="min-h-[42px] sm:min-h-[46px] inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 rounded-xl bg-slate-200/80 dark:bg-white/10 hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-300 border border-slate-300/70 dark:border-white/10 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium transition-colors disabled:opacity-50 whitespace-nowrap"
+                className="min-w-0 min-h-[42px] sm:min-h-[46px] inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-5 py-2 rounded-xl bg-slate-200/80 dark:bg-white/10 hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-300 border border-slate-300/70 dark:border-white/10 text-slate-700 dark:text-slate-200 text-[11px] min-[360px]:text-xs sm:text-sm font-medium transition-colors disabled:opacity-50 whitespace-nowrap"
               >
                 <XCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span>{submittingAction === 'decline' ? 'Declining...' : 'Decline Terms'}</span>
+                <span className="truncate">{submittingAction === 'decline' ? 'Declining...' : 'Decline Terms'}</span>
               </button>
 
-              <MagneticShell strength={agreedToSafeUse ? 5 : 0} className="w-full sm:w-auto">
+              <MagneticShell strength={agreedToSafeUse ? 5 : 0} className="w-full sm:w-auto min-w-0">
                 <button
                   type="button"
                   onClick={() => submitTermsDecision(true)}
                   disabled={!agreedToSafeUse || submittingAction !== null}
-                  className="group w-full sm:w-auto min-h-[42px] sm:min-h-[46px] inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-6 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] disabled:bg-slate-300 dark:disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold transition-all shadow-lg shadow-indigo-500/25 disabled:shadow-none whitespace-nowrap"
+                  className="group w-full sm:w-auto min-w-0 min-h-[42px] sm:min-h-[46px] inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-6 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] disabled:bg-slate-300 dark:disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-[11px] min-[360px]:text-xs sm:text-sm font-semibold transition-all shadow-lg shadow-indigo-500/25 disabled:shadow-none whitespace-nowrap"
                 >
-                  <span>
+                  <span className="truncate">
                     {submittingAction === 'accept' ? 'Verifying...' : 'Accept & Enter'}
                   </span>
                   <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-150 group-hover:translate-x-0.5 shrink-0" />

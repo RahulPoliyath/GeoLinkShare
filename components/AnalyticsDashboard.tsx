@@ -503,9 +503,9 @@ export function AnalyticsDashboard({
       {/* Main Grid: Clicks Over Time & Traffic Categories */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Interactive Performance Chart */}
-        <div className="lg:col-span-2 glass-surface border border-slate-200/80 dark:border-white/15 rounded-2xl p-6">
-          <div className="flex items-center justify-between mb-6 gap-3">
-            <div>
+        <div className="lg:col-span-2 glass-surface border border-slate-200/80 dark:border-white/15 rounded-2xl p-4 sm:p-6 min-w-0">
+          <div className="flex flex-wrap items-center justify-between mb-6 gap-2 sm:gap-3">
+            <div className="min-w-0">
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                 Clicks Velocity (Past 7 Days)
               </h3>
@@ -539,7 +539,7 @@ export function AnalyticsDashboard({
                   onMouseLeave={() => setHoveredDay(null)}
                   onFocus={() => setHoveredDay({ label: day.label, clicks: day.clicks })}
                   onBlur={() => setHoveredDay(null)}
-                  className="relative z-10 flex-1 flex flex-col items-center gap-2 group h-full justify-end focus:outline-none"
+                  className="relative z-10 flex-1 min-w-0 flex flex-col items-center gap-2 group h-full justify-end focus:outline-none"
                 >
                   <motion.span
                     animate={{
@@ -964,9 +964,9 @@ export function AnalyticsDashboard({
               </p>
             ) : (
               analytics.referrers.map((ref) => (
-                <div key={ref.label} className="py-2.5 flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2 truncate max-w-[280px]">
-                    <span className="text-slate-400">↳</span>
+                <div key={ref.label} className="py-2.5 flex items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2 min-w-0 flex-1 max-w-[280px]">
+                    <span className="text-slate-400 shrink-0">↳</span>
                     <span className="font-mono text-slate-800 dark:text-slate-200 truncate">
                       {ref.label}
                     </span>
@@ -1030,11 +1030,11 @@ export function AnalyticsDashboard({
                       onClick={() => handleFocusLocationOnMap(click.id)}
                       className="group w-full text-left p-3 rounded-xl bg-white/60 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/10 flex items-center justify-between text-xs hover:border-indigo-500/35 hover:bg-indigo-500/[0.04] dark:hover:bg-white/[0.06] transition-all"
                     >
-                      <div className="flex items-center gap-2.5 truncate">
-                        <span>{getCountryFlag(click.countryCode)}</span>
-                        <div className="truncate">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono font-medium text-indigo-600 dark:text-indigo-400">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <span className="shrink-0">{getCountryFlag(click.countryCode)}</span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="font-mono font-medium text-indigo-600 dark:text-indigo-400 shrink-0">
                               /r/{click.shortCode}
                             </span>
                             <span className="text-slate-400" aria-hidden="true">

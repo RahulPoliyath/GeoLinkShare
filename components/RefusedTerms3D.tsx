@@ -21,8 +21,6 @@ const _ndc = new THREE.Vector2();
 const _raycaster = new THREE.Raycaster();
 const _interactionPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
 const _rayHit = new THREE.Vector3();
-const _dummyMatrix = new THREE.Matrix4();
-const _dummyPos = new THREE.Vector3();
 
 function createEmberGlowTexture(): THREE.CanvasTexture {
   const size = 128;
@@ -48,7 +46,6 @@ function createEmberGlowTexture(): THREE.CanvasTexture {
 export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
-  const [isCoreHovered, setIsCoreHovered] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [pulseCount, setPulseCount] = useState(0);
 
@@ -122,6 +119,9 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
     renderer.setSize(width, height);
     renderer.setClearColor(0x090308, 1);
 
+    renderer.domElement.style.display = 'block';
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -162,7 +162,7 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
     backCoolLight.position.set(0, 2, -5);
     scene.add(backCoolLight);
 
-    // Volumetric glow backdrop sprite behind the 3D lockdown assembly
+    // Volumetric glow backdrop sprite behind the particle field
     const glowTex = createEmberGlowTexture();
     texturesToDispose.push(glowTex);
 
@@ -181,164 +181,7 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
     backdropSprite.scale.set(8.2, 8.2, 1);
     scene.add(backdropSprite);
 
-    // Composite 3D Lockdown Core Group (multi-part engineered artifact)
-    const lockGroup = new THREE.Group();
-    lockGroup.position.set(0, 0.25, 0);
-    scene.add(lockGroup);
-
-    // 1. Inner metallic core octahedron (dark obsidian PBR)
-    const innerCoreGeo = new THREE.OctahedronGeometry(0.68, 0);
-    const innerCoreMat = new THREE.MeshStandardMaterial({
-      color: 0x1e0914,
-      metalness: 0.88,
-      roughness: 0.22,
-      emissive: 0x9f1239,
-      emissiveIntensity: 0.65,
-    });
-    geometriesToDispose.push(innerCoreGeo);
-    materialsToDispose.push(innerCoreMat);
-    const innerCoreMesh = new THREE.Mesh(innerCoreGeo, innerCoreMat);
-    lockGroup.add(innerCoreMesh);
-
-    // 2. Fresnel Energy Containment Crystal Shell (Custom GLSL ShaderMaterial)
-    const crystalGeo = new THREE.IcosahedronGeometry(1.02, 1);
-    const crystalMat = new THREE.ShaderMaterial({
-      uniforms: {
-        uTime: { value: 0 },
-        uPulse: { value: 0 },
-        uHover: { value: 0 },
-      },
-      vertexShader: `
-        varying vec3 vNormal;
-        varying vec3 vViewDir;
-        uniform float uTime;
-        uniform float uPulse;
-        void main() {
-          float breath = 1.0 + sin(uTime * 2.4) * 0.02 + uPulse * 0.14;
-          vec3 displaced = position * breath;
-          vec4 mvPos = modelViewMatrix * vec4(displaced, 1.0);
-          vNormal = normalize(normalMatrix * normal);
-          vViewDir = normalize(-mvPos.xyz);
-          gl_Position = projectionMatrix * mvPos;
-        }
-      `,
-      fragmentShader: `
-        varying vec3 vNormal;
-        varying vec3 vViewDir;
-        uniform float uTime;
-        uniform float uPulse;
-        uniform float uHover;
-        void main() {
-          float rim = 1.0 - max(0.0, dot(vViewDir, vNormal));
-          float fresnel = pow(rim, 2.35);
-          vec3 crimson = vec3(0.98, 0.18, 0.36);
-          vec3 amber = vec3(1.0, 0.64, 0.14);
-          vec3 hotCore = vec3(1.0, 0.88, 0.84);
-          float shift = 0.5 + 0.5 * sin(uTime * 1.8 + vNormal.y * 3.0);
-          vec3 col = mix(crimson, amber, shift * 0.55 + uHover * 0.25);
-          col = mix(col, hotCore, uPulse * 0.65);
-          float alpha = clamp(0.14 + fresnel * 0.82 + uPulse * 0.25, 0.0, 0.96);
-          gl_FragColor = vec4(col, alpha);
-        }
-      `,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.FrontSide,
-    });
-    geometriesToDispose.push(crystalGeo);
-    materialsToDispose.push(crystalMat);
-    const crystalMesh = new THREE.Mesh(crystalGeo, crystalMat);
-    lockGroup.add(crystalMesh);
-
-    // 3. Outer Polyhedral Wireframe Barrier Cage + Instanced Vertex Nodes
-    const cageBaseGeo = new THREE.IcosahedronGeometry(1.52, 1);
-    const cageEdgesGeo = new THREE.EdgesGeometry(cageBaseGeo);
-    const cageMat = new THREE.LineBasicMaterial({
-      color: 0xfb7185,
-      transparent: true,
-      opacity: 0.62,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    geometriesToDispose.push(cageBaseGeo, cageEdgesGeo);
-    materialsToDispose.push(cageMat);
-    const cageMesh = new THREE.LineSegments(cageEdgesGeo, cageMat);
-    lockGroup.add(cageMesh);
-
-    // Unique vertex positions on the containment cage for instanced metallic anchor nodes
-    const cagePosAttr = cageBaseGeo.getAttribute('position');
-    const uniqueVerts: THREE.Vector3[] = [];
-    for (let i = 0; i < cagePosAttr.count; i++) {
-      const vx = cagePosAttr.getX(i);
-      const vy = cagePosAttr.getY(i);
-      const vz = cagePosAttr.getZ(i);
-      const exists = uniqueVerts.some(
-        (v) => Math.abs(v.x - vx) < 0.01 && Math.abs(v.y - vy) < 0.01 && Math.abs(v.z - vz) < 0.01
-      );
-      if (!exists) {
-        uniqueVerts.push(new THREE.Vector3(vx, vy, vz));
-      }
-    }
-
-    const nodeGeo = new THREE.SphereGeometry(0.042, 10, 10);
-    const nodeMat = new THREE.MeshStandardMaterial({
-      color: 0xffedd5,
-      emissive: 0xf43f5e,
-      emissiveIntensity: 1.5,
-      metalness: 0.6,
-      roughness: 0.2,
-    });
-    geometriesToDispose.push(nodeGeo);
-    materialsToDispose.push(nodeMat);
-
-    const nodesInstanced = new THREE.InstancedMesh(nodeGeo, nodeMat, uniqueVerts.length);
-    for (let i = 0; i < uniqueVerts.length; i++) {
-      _dummyPos.copy(uniqueVerts[i]);
-      _dummyMatrix.makeTranslation(_dummyPos.x, _dummyPos.y, _dummyPos.z);
-      nodesInstanced.setMatrixAt(i, _dummyMatrix);
-    }
-    nodesInstanced.instanceMatrix.needsUpdate = true;
-    cageMesh.add(nodesInstanced);
-
-    // 4. Dual Counter-Rotating Metallic Gyroscopic Lock Rings
-    const ringOuterGeo = new THREE.TorusGeometry(2.14, 0.038, 16, 96);
-    const ringOuterMat = new THREE.MeshStandardMaterial({
-      color: 0x3f1022,
-      metalness: 0.92,
-      roughness: 0.18,
-      emissive: 0xe11d48,
-      emissiveIntensity: 0.45,
-    });
-    geometriesToDispose.push(ringOuterGeo);
-    materialsToDispose.push(ringOuterMat);
-    const outerRing = new THREE.Mesh(ringOuterGeo, ringOuterMat);
-    outerRing.rotation.set(Math.PI * 0.36, 0.25, 0);
-    lockGroup.add(outerRing);
-
-    const ringInnerGeo = new THREE.TorusGeometry(1.86, 0.028, 16, 84);
-    const ringInnerMat = new THREE.MeshStandardMaterial({
-      color: 0x451a03,
-      metalness: 0.9,
-      roughness: 0.2,
-      emissive: 0xf59e0b,
-      emissiveIntensity: 0.52,
-    });
-    geometriesToDispose.push(ringInnerGeo);
-    materialsToDispose.push(ringInnerMat);
-    const innerRing = new THREE.Mesh(ringInnerGeo, ringInnerMat);
-    innerRing.rotation.set(-Math.PI * 0.28, -0.4, Math.PI * 0.15);
-    lockGroup.add(innerRing);
-
-    // 5. Invisible Raycast Hit Sphere around Lock Core (for hover & click pulse feedback)
-    const hitSphereGeo = new THREE.SphereGeometry(2.05, 16, 16);
-    const hitSphereMat = new THREE.MeshBasicMaterial({ visible: false });
-    geometriesToDispose.push(hitSphereGeo);
-    materialsToDispose.push(hitSphereMat);
-    const hitSphereMesh = new THREE.Mesh(hitSphereGeo, hitSphereMat);
-    lockGroup.add(hitSphereMesh);
-
-    // 6. Reactive Warning Ember & Security Telemetry Particle Field (~1,400 particles)
+    // Reactive Warning Ember & Security Telemetry Particle Field (~1,400 particles)
     const EMBER_COUNT = 1400;
     const emberPositions = new Float32Array(EMBER_COUNT * 3);
     const emberParams = new Float32Array(EMBER_COUNT * 4); // [orbitRadius, angle, speed, colorMix]
@@ -462,8 +305,6 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
     let currentRotX = 0.15;
     let currentRotY = 0;
     let pulseImpulse = 0;
-    let hoverSmooth = 0;
-    let lastHoveredState = false;
 
     const updatePointerFromEvent = (clientX: number, clientY: number) => {
       const rect = renderer.domElement.getBoundingClientRect();
@@ -497,7 +338,7 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
 
     const handlePointerUp = () => {
       if (dragging && dragMovedDist < 8) {
-        // Click/tap shockwave pulse on lockdown core
+        // Click/tap shockwave pulse on ember particle field
         pulseImpulse = 1.0;
         targetRotY += 0.45;
         setPulseCount((c) => c + 1);
@@ -614,46 +455,31 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
         delta
       );
 
-      // Raycast hover check against 3D lockdown sphere
-      let hoveredNow = false;
+      // Intersect pointer ray with the scene plane for particle cursor repulsion
       if (pointerNdc.active) {
         _ndc.set(pointerSmooth.x, pointerSmooth.y);
         _raycaster.setFromCamera(_ndc, camera);
-        const hits = _raycaster.intersectObject(hitSphereMesh, false);
-        hoveredNow = hits.length > 0;
         if (_raycaster.ray.intersectPlane(_interactionPlane, _rayHit)) {
+          emberPoints.worldToLocal(_rayHit);
           cursorWorldSmooth.x = THREE.MathUtils.damp(cursorWorldSmooth.x, _rayHit.x, 7.0, delta);
           cursorWorldSmooth.y = THREE.MathUtils.damp(cursorWorldSmooth.y, _rayHit.y, 7.0, delta);
           cursorWorldSmooth.z = THREE.MathUtils.damp(cursorWorldSmooth.z, _rayHit.z, 7.0, delta);
         }
       }
 
-      if (hoveredNow !== lastHoveredState) {
-        lastHoveredState = hoveredNow;
-        setIsCoreHovered(hoveredNow);
-      }
-
-      hoverSmooth = THREE.MathUtils.damp(hoverSmooth, hoveredNow ? 1.0 : 0.0, 6.0, delta);
       pulseImpulse = THREE.MathUtils.damp(pulseImpulse, 0.0, 4.2, delta);
 
       // Gentle idle spin when not dragging
       if (!dragging) {
-        targetRotY += delta * (0.26 + hoverSmooth * 0.22);
+        targetRotY += delta * 0.26;
         targetRotX = THREE.MathUtils.damp(targetRotX, 0.16 - pointerSmooth.y * 0.22, 3.0, delta);
       }
 
       currentRotX = THREE.MathUtils.damp(currentRotX, targetRotX, 8.0, delta);
       currentRotY = THREE.MathUtils.damp(currentRotY, targetRotY, 8.0, delta);
 
-      lockGroup.rotation.x = currentRotX;
-      lockGroup.rotation.y = currentRotY;
-
-      // Counter-rotate internal gyroscopic components
-      innerCoreMesh.rotation.y -= delta * 0.65;
-      innerCoreMesh.rotation.z += delta * 0.35;
-      cageMesh.rotation.y -= delta * (0.18 + pulseImpulse * 1.4);
-      outerRing.rotation.z += delta * (0.42 + pulseImpulse * 1.8);
-      innerRing.rotation.x -= delta * (0.55 + pulseImpulse * 2.1);
+      emberPoints.rotation.x = currentRotX;
+      emberPoints.rotation.y = currentRotY;
 
       // Subtle camera parallax
       camera.position.x = THREE.MathUtils.damp(camera.position.x, pointerSmooth.x * 0.45, 3.5, delta);
@@ -661,16 +487,12 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
       camera.lookAt(0, 0.1, 0);
 
       // Uniform updates
-      crystalMat.uniforms.uTime.value = elapsed;
-      crystalMat.uniforms.uPulse.value = pulseImpulse;
-      crystalMat.uniforms.uHover.value = hoverSmooth;
-
       emberMat.uniforms.uTime.value = elapsed;
       emberMat.uniforms.uCursorWorld.value.copy(cursorWorldSmooth);
       emberMat.uniforms.uCursorStrength.value = cursorStrengthSmooth;
       emberMat.uniforms.uPulse.value = pulseImpulse;
 
-      backdropMat.opacity = 0.36 + pulseImpulse * 0.28 + hoverSmooth * 0.1;
+      backdropMat.opacity = 0.36 + pulseImpulse * 0.28;
 
       if (isSoftwareGl || !composer) {
         renderer.render(scene, camera);
@@ -756,7 +578,7 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
         <div
           ref={mountRef}
           className={`fixed inset-0 w-full h-full ${
-            isDragging ? 'cursor-grabbing' : isCoreHovered ? 'cursor-pointer' : 'cursor-grab'
+            isDragging ? 'cursor-grabbing' : 'cursor-grab'
           }`}
         />
       )}
@@ -814,11 +636,11 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
           </motion.p>
         </div>
 
-        {/* Open Center Window for Interactive 3D Security Core */}
+        {/* Open Center Window for Interactive Ember Particle Field */}
         <div className="h-44 sm:h-64 lg:h-80 flex items-end justify-center pb-2" aria-hidden="true">
           {!webglUnavailable && (
             <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-rose-200/70 tracking-wide [text-shadow:0_2px_10px_rgba(9,3,8,0.95)]">
-              Drag to rotate 3D security lock · Click core to pulse
+              Drag to rotate particle field · Click anywhere to pulse
               {pulseCount > 0 ? ` (${pulseCount})` : ''}
             </span>
           )}

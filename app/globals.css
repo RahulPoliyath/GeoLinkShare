@@ -35,13 +35,19 @@
 
   html {
     scroll-behavior: smooth;
+    width: 100%;
+    max-width: 100%;
     overflow-x: clip;
+    overscroll-behavior-x: none;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }
 
   body {
+    width: 100%;
+    max-width: 100%;
     overflow-x: clip;
+    overscroll-behavior-x: none;
     -webkit-tap-highlight-color: transparent;
   }
 
