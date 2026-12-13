@@ -96,7 +96,7 @@ const ARCHITECTURE_STAGES = [
     title: 'Live Telemetry Core',
     metric: '3.5s Live Stream',
     summary:
-      'Streams masked visitor analytics, device fingerprints, referral channels, and interactive Leaflet geographic pins.',
+      'Streams masked visitor analytics, device fingerprints, referral channels, and interactive OpenFreeMap 3D pins.',
     icon: BarChart3,
     accent: 'text-amber-600 dark:text-amber-400 bg-amber-500/12 border-amber-500/25',
   },
@@ -160,7 +160,7 @@ const PLATFORM_FUNCTIONS = [
     badge: 'Analytics',
     icon: Globe2,
     details:
-      'Interactive Leaflet map displays pin coordinates, city/country resolution, browser/OS/device classification, referral acquisition channels, and on-device GNSS calibration.',
+      'Interactive OpenFreeMap 3D vector map displays pin coordinates, city/country resolution, browser/OS/device classification, referral acquisition channels, and on-device GNSS calibration.',
   },
   {
     title: 'Link Management Console & QR Modal',
@@ -261,8 +261,9 @@ function AboutTransitionBridge({
   const [pulseCount, setPulseCount] = useState(0);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (prefersReducedMotion) return;
+    if (prefersReducedMotion || e.pointerType !== 'mouse') return;
     const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
     const ny = (e.clientY - rect.top) / rect.height - 0.5;
     rotateY.set(nx * 22);
@@ -462,6 +463,14 @@ export function AboutSection({ stageStateRef, onNavigateTab }: AboutSectionProps
       return;
     }
 
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    const isCoarseOrConstrained =
+      window.matchMedia('(pointer: coarse)').matches ||
+      (typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 4) ||
+      (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4);
+
+    ScrollTrigger.config({ ignoreMobileResize: true });
+
     stageState.stageIntensity = 0.72;
     stageState.transitionFocus = 0;
 
@@ -469,7 +478,7 @@ export function AboutSection({ stageStateRef, onNavigateTab }: AboutSectionProps
       lerp: 0.085,
       smoothWheel: true,
       wheelMultiplier: 0.92,
-      touchMultiplier: 1.35,
+      touchMultiplier: 1.25,
     });
     lenisRef.current = lenis;
 
@@ -540,8 +549,8 @@ export function AboutSection({ stageStateRef, onNavigateTab }: AboutSectionProps
           scrub: true,
           onUpdate: (self) => {
             const p = self.progress;
-            const enterEnd = isFirst ? 0.04 : 0.24;
-            const exitStart = isLast ? 0.88 : 0.74;
+            const enterEnd = isFirst ? 0.04 : isCoarseOrConstrained ? 0.18 : 0.24;
+            const exitStart = isLast ? 0.9 : isCoarseOrConstrained ? 0.8 : 0.74;
 
             let clarity = 1;
             let yOffset = 0;
@@ -555,7 +564,8 @@ export function AboutSection({ stageStateRef, onNavigateTab }: AboutSectionProps
               yOffset = -ex * 34;
             }
 
-            const blurPx = (1 - clarity) * 14;
+            const maxBlur = isCoarseOrConstrained ? 5 : 14;
+            const blurPx = (1 - clarity) * maxBlur;
             const scaleVal = 0.92 + clarity * 0.08;
             const opacityVal = 0.12 + clarity * 0.88;
 
@@ -563,7 +573,7 @@ export function AboutSection({ stageStateRef, onNavigateTab }: AboutSectionProps
               opacity: opacityVal,
               scale: scaleVal,
               y: yOffset,
-              filter: blurPx > 0.25 ? `blur(${blurPx.toFixed(1)}px)` : 'blur(0px)',
+              filter: blurPx > 0.25 ? `blur(${blurPx.toFixed(1)}px)` : 'none',
               transformOrigin: 'center center',
             });
           },
@@ -607,12 +617,32 @@ export function AboutSection({ stageStateRef, onNavigateTab }: AboutSectionProps
       });
     }, root);
 
+    let resizeRaf = 0;
+    const scheduleTriggerRefresh = () => {
+      if (resizeRaf) return;
+      resizeRaf = window.requestAnimationFrame(() => {
+        resizeRaf = 0;
+        ScrollTrigger.refresh();
+      });
+    };
+
+    const morphSpanForObserver = root.querySelector('[data-about-morph-span]');
+    let resizeObserver: ResizeObserver | null = null;
+    if (morphSpanForObserver && typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(scheduleTriggerRefresh);
+      resizeObserver.observe(morphSpanForObserver);
+    }
+    window.addEventListener('orientationchange', scheduleTriggerRefresh);
+
     const refreshRaf = window.requestAnimationFrame(() => {
       ScrollTrigger.refresh();
     });
 
     return () => {
       window.cancelAnimationFrame(refreshRaf);
+      if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
+      resizeObserver?.disconnect();
+      window.removeEventListener('orientationchange', scheduleTriggerRefresh);
       window.removeEventListener(LP_SCROLL_TO_EVENT, onScrollToEvent);
       gsap.ticker.remove(tickerFn);
       lenis.off('scroll', onLenisScroll);
@@ -1225,7 +1255,13 @@ export function AboutSection({ stageStateRef, onNavigateTab }: AboutSectionProps
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={() => setIsTermsModalOpen(false)}
-            className="fixed inset-0 z-[110] bg-slate-950/80 flex items-center justify-center p-3 sm:p-6"
+            style={{
+              paddingTop: 'max(0.75rem, env(safe-area-inset-top))',
+              paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
+              paddingLeft: 'max(0.75rem, env(safe-area-inset-left))',
+              paddingRight: 'max(0.75rem, env(safe-area-inset-right))',
+            }}
+            className="fixed inset-0 z-[110] bg-slate-950/80 flex items-center justify-center sm:p-6"
           >
             <motion.div
               role="dialog"

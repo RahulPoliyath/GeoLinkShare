@@ -38,9 +38,11 @@ import {
   saveLinksToLocalStorage,
   safeReadApiResponse,
 } from '@/lib/client-auth';
+import { copyTextToClipboard } from '@/lib/utils';
 
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<'shorten' | 'dashboard' | 'analytics' | 'security' | 'about'>('shorten');
+  const [selectedAnalyticsLinkId, setSelectedAnalyticsLinkId] = useState<string>('all');
   const [anonymousUserId, setAnonymousUserId] = useState<string | null>(null);
   const [copiedUserId, setCopiedUserId] = useState(false);
   const [links, setLinks] = useState<GeneratedLink[]>([]);
@@ -127,11 +129,13 @@ export default function HomePage() {
     });
   };
 
-  const handleCopyUserId = () => {
+  const handleCopyUserId = async () => {
     if (!anonymousUserId) return;
-    navigator.clipboard.writeText(anonymousUserId);
-    setCopiedUserId(true);
-    setTimeout(() => setCopiedUserId(false), 1800);
+    const ok = await copyTextToClipboard(anonymousUserId);
+    if (ok) {
+      setCopiedUserId(true);
+      setTimeout(() => setCopiedUserId(false), 1800);
+    }
   };
 
   const handleOpenQr = (url: string, title: string) => {
@@ -149,7 +153,8 @@ export default function HomePage() {
     }
   };
 
-  const handleSelectLinkForAnalytics = (_linkId: string) => {
+  const handleSelectLinkForAnalytics = (linkId: string) => {
+    setSelectedAnalyticsLinkId(linkId || 'all');
     handleNavigateTab('analytics');
   };
 
@@ -157,7 +162,7 @@ export default function HomePage() {
 
   return (
     <div
-      className={`min-h-screen flex flex-col relative text-slate-900 dark:text-slate-100 ${
+      className={`min-h-[100dvh] flex flex-col relative text-slate-900 dark:text-slate-100 ${
         isWebglStageTab ? 'webgl-stage-active' : ''
       }`}
     >
@@ -375,7 +380,12 @@ export default function HomePage() {
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
               className="space-y-6"
             >
-              <AnalyticsDashboard links={links} onOpenQr={handleOpenQr} />
+              <AnalyticsDashboard
+                links={links}
+                initialSelectedLinkId={selectedAnalyticsLinkId}
+                onSelectedLinkChange={setSelectedAnalyticsLinkId}
+                onOpenQr={handleOpenQr}
+              />
             </motion.div>
           )}
 
@@ -406,7 +416,10 @@ export default function HomePage() {
       </main>
 
       {/* Glass Footer */}
-      <footer className="relative z-10 mt-16 border-t border-slate-200/70 dark:border-white/10 bg-white/60 dark:bg-slate-950/60 backdrop-blur-xl py-8 text-xs text-slate-500 dark:text-slate-400">
+      <footer
+        style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}
+        className="relative z-10 mt-16 border-t border-slate-200/70 dark:border-white/10 bg-white/60 dark:bg-slate-950/60 backdrop-blur-xl pt-8 text-xs text-slate-500 dark:text-slate-400"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-slate-800 dark:text-slate-200">XrGeoLink</span>

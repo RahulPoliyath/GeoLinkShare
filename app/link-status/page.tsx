@@ -33,14 +33,26 @@ function StatusContent({ searchParams }: { searchParams: { [key: string]: string
   }
 
   return (
-    <div className="min-h-screen relative text-slate-900 dark:text-slate-100 flex flex-col justify-center items-center px-4 py-12 transition-colors">
+    <div
+      style={{
+        paddingTop: 'max(3rem, env(safe-area-inset-top))',
+        paddingBottom: 'max(3rem, env(safe-area-inset-bottom))',
+      }}
+      className="min-h-[100dvh] relative text-slate-900 dark:text-slate-100 flex flex-col justify-center items-center px-3 sm:px-4 transition-colors"
+    >
       <AmbientBackdrop />
 
-      <div className="absolute top-4 right-4">
+      <div
+        style={{
+          top: 'max(1rem, env(safe-area-inset-top))',
+          right: 'max(1rem, env(safe-area-inset-right))',
+        }}
+        className="absolute"
+      >
         <ThemeToggle />
       </div>
 
-      <div className="w-full max-w-md glass-elevated border border-slate-200/80 dark:border-white/15 rounded-2xl p-8 text-center">
+      <div className="w-full max-w-md glass-elevated border border-slate-200/80 dark:border-white/15 rounded-2xl p-5 sm:p-8 text-center">
         <div className="w-16 h-16 rounded-2xl bg-white/75 dark:bg-white/5 border border-slate-200/80 dark:border-white/15 flex items-center justify-center mx-auto mb-6">
           {icon}
         </div>
@@ -75,7 +87,7 @@ export default async function LinkStatusPage(props: {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-slate-50 dark:bg-[#060913] flex items-center justify-center text-slate-500 dark:text-slate-400">
+        <div className="min-h-[100dvh] bg-slate-50 dark:bg-[#060913] flex items-center justify-center text-slate-500 dark:text-slate-400">
           Loading status...
         </div>
       }

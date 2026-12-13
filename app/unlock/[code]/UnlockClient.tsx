@@ -98,10 +98,22 @@ export default function UnlockClient({ code }: { code: string }) {
   };
 
   return (
-    <div className="min-h-screen relative text-slate-900 dark:text-slate-100 flex flex-col justify-center items-center px-4 py-12 transition-colors">
+    <div
+      style={{
+        paddingTop: 'max(3rem, env(safe-area-inset-top))',
+        paddingBottom: 'max(3rem, env(safe-area-inset-bottom))',
+      }}
+      className="min-h-[100dvh] relative text-slate-900 dark:text-slate-100 flex flex-col justify-center items-center px-3 sm:px-4 transition-colors"
+    >
       <AmbientBackdrop />
 
-      <div className="absolute top-4 right-4">
+      <div
+        style={{
+          top: 'max(1rem, env(safe-area-inset-top))',
+          right: 'max(1rem, env(safe-area-inset-right))',
+        }}
+        className="absolute"
+      >
         <ThemeToggle />
       </div>
 
@@ -109,7 +121,7 @@ export default function UnlockClient({ code }: { code: string }) {
         initial={{ opacity: 0, y: 12, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-        className="w-full max-w-md glass-elevated border border-slate-200/80 dark:border-white/15 rounded-2xl p-8"
+        className="w-full max-w-md glass-elevated border border-slate-200/80 dark:border-white/15 rounded-2xl p-5 sm:p-8"
       >
         <div className="flex items-center justify-center w-12 h-12 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 rounded-xl mx-auto mb-6">
           <Lock className="w-6 h-6" />
@@ -150,12 +162,13 @@ export default function UnlockClient({ code }: { code: string }) {
             <input
               id="passcode"
               type="password"
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               required
               autoFocus
-              className="w-full px-3.5 py-2.5 bg-white/75 dark:bg-slate-950/60 border border-slate-300/80 dark:border-white/15 rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+              className="w-full px-3.5 py-2.5 bg-white/75 dark:bg-slate-950/60 border border-slate-300/80 dark:border-white/15 rounded-xl text-base sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
             />
           </div>
 

@@ -338,7 +338,13 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="disclaimer-heading"
-      className="h-[100dvh] w-full relative flex items-center justify-center p-2.5 sm:p-5 lg:p-8 bg-slate-50 dark:bg-[#060913] text-slate-900 dark:text-slate-100 overflow-hidden"
+      style={{
+        paddingTop: 'max(0.625rem, env(safe-area-inset-top))',
+        paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom))',
+        paddingLeft: 'max(0.625rem, env(safe-area-inset-left))',
+        paddingRight: 'max(0.625rem, env(safe-area-inset-right))',
+      }}
+      className="h-[100dvh] w-full relative flex items-center justify-center sm:p-5 lg:p-8 bg-slate-50 dark:bg-[#060913] text-slate-900 dark:text-slate-100 overflow-hidden"
     >
       {/* Living Hi-Tech Ambient Backdrop */}
       <AmbientBackdrop />

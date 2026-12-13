@@ -192,11 +192,19 @@ export function ScrollMorphWorkspace({
       return;
     }
 
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    const isCoarseOrConstrained =
+      window.matchMedia('(pointer: coarse)').matches ||
+      (typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 4) ||
+      (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4);
+
+    ScrollTrigger.config({ ignoreMobileResize: true });
+
     const lenis = new Lenis({
       lerp: 0.085,
       smoothWheel: true,
       wheelMultiplier: 0.92,
-      touchMultiplier: 1.35,
+      touchMultiplier: 1.25,
     });
     lenisRef.current = lenis;
 
@@ -286,8 +294,8 @@ export function ScrollMorphWorkspace({
           scrub: true,
           onUpdate: (self) => {
             const p = self.progress;
-            const enterEnd = isFirst ? 0.08 : 0.25;
-            const exitStart = isLast ? 0.88 : 0.74;
+            const enterEnd = isFirst ? 0.06 : isCoarseOrConstrained ? 0.18 : 0.25;
+            const exitStart = isLast ? 0.9 : isCoarseOrConstrained ? 0.8 : 0.74;
 
             let clarity = 1;
             let yOffset = 0;
@@ -301,7 +309,8 @@ export function ScrollMorphWorkspace({
               yOffset = -ex * 34;
             }
 
-            const blurPx = (1 - clarity) * 14;
+            const maxBlur = isCoarseOrConstrained ? 5 : 14;
+            const blurPx = (1 - clarity) * maxBlur;
             const scaleVal = 0.92 + clarity * 0.08;
             const opacityVal = 0.12 + clarity * 0.88;
 
@@ -309,7 +318,7 @@ export function ScrollMorphWorkspace({
               opacity: opacityVal,
               scale: scaleVal,
               y: yOffset,
-              filter: blurPx > 0.25 ? `blur(${blurPx.toFixed(1)}px)` : 'blur(0px)',
+              filter: blurPx > 0.25 ? `blur(${blurPx.toFixed(1)}px)` : 'none',
               transformOrigin: 'center center',
             });
           },
@@ -355,12 +364,32 @@ export function ScrollMorphWorkspace({
       });
     }, root);
 
+    let resizeRaf = 0;
+    const scheduleTriggerRefresh = () => {
+      if (resizeRaf) return;
+      resizeRaf = window.requestAnimationFrame(() => {
+        resizeRaf = 0;
+        ScrollTrigger.refresh();
+      });
+    };
+
+    const morphSpanForObserver = root.querySelector('[data-morph-span]');
+    let resizeObserver: ResizeObserver | null = null;
+    if (morphSpanForObserver && typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(scheduleTriggerRefresh);
+      resizeObserver.observe(morphSpanForObserver);
+    }
+    window.addEventListener('orientationchange', scheduleTriggerRefresh);
+
     const refreshRaf = window.requestAnimationFrame(() => {
       ScrollTrigger.refresh();
     });
 
     return () => {
       window.cancelAnimationFrame(refreshRaf);
+      if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
+      resizeObserver?.disconnect();
+      window.removeEventListener('orientationchange', scheduleTriggerRefresh);
       window.removeEventListener(LP_SCROLL_TO_EVENT, onScrollToEvent);
       gsap.ticker.remove(tickerFn);
       lenis.off('scroll', onLenisScroll);
@@ -368,7 +397,14 @@ export function ScrollMorphWorkspace({
       lenisRef.current = null;
       ctx.revert();
     };
-  }, [stageStateRef, links.length]);
+  }, [stageStateRef]);
+
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [links.length]);
 
   return (
     <div ref={rootRef} className="relative z-10">
@@ -579,7 +615,7 @@ export function ScrollMorphWorkspace({
                       {
                         icon: Globe2,
                         title: 'IP City & Region Mapping',
-                        detail: 'Interactive Leaflet clusters pinpoint visitor hubs globally.',
+                        detail: 'Interactive OpenFreeMap 3D vector clusters pinpoint visitor hubs globally.',
                       },
                       {
                         icon: MapPin,

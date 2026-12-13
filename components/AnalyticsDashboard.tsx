@@ -20,13 +20,14 @@ import {
   RefreshCw,
   MapPin,
 } from 'lucide-react';
-import { formatNumber, getRelativeTime, getCountryFlag } from '@/lib/utils';
+import { copyTextToClipboard, formatNumber, getRelativeTime, getCountryFlag } from '@/lib/utils';
 import { AnimatedNumber, LiveWaveformBars, SpotlightCard } from './MotionPrimitives';
 import { GeneratedLink } from './LinkCreator';
 import {
   authFetch,
   getOrInitAnonymousUserId,
   loadAnalyticsFromLocalStorage,
+  safeReadApiResponse,
   saveAnalyticsToLocalStorage,
 } from '@/lib/client-auth';
 import {
@@ -100,15 +101,31 @@ export interface AnalyticsData {
 
 interface AnalyticsDashboardProps {
   links: GeneratedLink[];
+  initialSelectedLinkId?: string;
+  onSelectedLinkChange?: (linkId: string) => void;
   onOpenQr?: (url: string, title: string) => void;
 }
 
-export function AnalyticsDashboard({ links }: AnalyticsDashboardProps) {
+export function AnalyticsDashboard({
+  links,
+  initialSelectedLinkId,
+  onSelectedLinkChange,
+}: AnalyticsDashboardProps) {
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [isLive, setIsLive] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [selectedLinkId, setSelectedLinkId] = useState<string>('all');
+  const [internalSelectedLinkId, setInternalSelectedLinkId] = useState<string>(
+    initialSelectedLinkId || 'all'
+  );
+  const selectedLinkId =
+    onSelectedLinkChange && initialSelectedLinkId !== undefined
+      ? initialSelectedLinkId
+      : internalSelectedLinkId;
+  const setSelectedLinkId = (nextId: string) => {
+    setInternalSelectedLinkId(nextId);
+    onSelectedLinkChange?.(nextId);
+  };
   const [lastRefreshed, setLastRefreshed] = useState<string>('');
   const [hoveredDay, setHoveredDay] = useState<{ label: string; clicks: number } | null>(null);
   const [copiedCoordId, setCopiedCoordId] = useState<string | null>(null);
@@ -140,15 +157,19 @@ export function AnalyticsDashboard({ links }: AnalyticsDashboardProps) {
       try {
         const url =
           selectedLinkId && selectedLinkId !== 'all'
-            ? `/api/analytics?linkId=${selectedLinkId}`
+            ? `/api/analytics?linkId=${encodeURIComponent(selectedLinkId)}`
             : '/api/analytics';
         const res = await authFetch(url);
-        const json = await res.json();
-        const activeUid = json.workspaceId || uid;
+        const { data: json } = await safeReadApiResponse<{
+          success?: boolean;
+          workspaceId?: string;
+          data?: AnalyticsData;
+        }>(res);
+        const activeUid = json?.workspaceId || uid;
         if (isMounted && activeUid && activeUid !== uid) {
           setAnonymousUserId(activeUid);
         }
-        if (isMounted && json.success && json.data) {
+        if (isMounted && res.ok && json?.success && json.data) {
           setData(json.data);
           saveAnalyticsToLocalStorage(activeUid, selectedLinkId, json.data);
           setLastRefreshed(new Date().toLocaleTimeString());
@@ -166,18 +187,25 @@ export function AnalyticsDashboard({ links }: AnalyticsDashboardProps) {
     };
   }, [selectedLinkId]);
 
-  // Real-time polling when isLive is enabled
+  // Real-time polling when isLive is enabled (pauses automatically when tab/screen is hidden)
   useEffect(() => {
     if (!isLive) return;
-    const interval = setInterval(async () => {
+    let cancelled = false;
+
+    const pollTick = async () => {
+      if (cancelled || document.visibilityState === 'hidden') return;
       try {
         const url =
           selectedLinkId && selectedLinkId !== 'all'
-            ? `/api/analytics?linkId=${selectedLinkId}`
+            ? `/api/analytics?linkId=${encodeURIComponent(selectedLinkId)}`
             : '/api/analytics';
         const res = await authFetch(url);
-        const json = await res.json();
-        if (json.success && json.data) {
+        const { data: json } = await safeReadApiResponse<{
+          success?: boolean;
+          workspaceId?: string;
+          data?: AnalyticsData;
+        }>(res);
+        if (!cancelled && res.ok && json?.success && json.data) {
           const activeUid = json.workspaceId || getOrInitAnonymousUserId();
           setData(json.data);
           saveAnalyticsToLocalStorage(activeUid, selectedLinkId, json.data);
@@ -186,8 +214,21 @@ export function AnalyticsDashboard({ links }: AnalyticsDashboardProps) {
       } catch (err) {
         console.error('Failed to poll analytics:', err);
       }
-    }, 3500);
-    return () => clearInterval(interval);
+    };
+
+    const interval = setInterval(pollTick, 3500);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void pollTick();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [isLive, selectedLinkId]);
 
   const handleManualRefresh = async () => {
@@ -195,11 +236,15 @@ export function AnalyticsDashboard({ links }: AnalyticsDashboardProps) {
     try {
       const url =
         selectedLinkId && selectedLinkId !== 'all'
-          ? `/api/analytics?linkId=${selectedLinkId}`
+          ? `/api/analytics?linkId=${encodeURIComponent(selectedLinkId)}`
           : '/api/analytics';
       const res = await authFetch(url);
-      const json = await res.json();
-      if (json.success && json.data) {
+      const { data: json } = await safeReadApiResponse<{
+        success?: boolean;
+        workspaceId?: string;
+        data?: AnalyticsData;
+      }>(res);
+      if (res.ok && json?.success && json.data) {
         const activeUid = json.workspaceId || getOrInitAnonymousUserId();
         setData(json.data);
         saveAnalyticsToLocalStorage(activeUid, selectedLinkId, json.data);
@@ -212,10 +257,12 @@ export function AnalyticsDashboard({ links }: AnalyticsDashboardProps) {
     }
   };
 
-  const handleCopyCoords = (id: string, lat: number, lng: number) => {
-    navigator.clipboard.writeText(`${lat.toFixed(7)}, ${lng.toFixed(7)}`);
-    setCopiedCoordId(id);
-    setTimeout(() => setCopiedCoordId(null), 1800);
+  const handleCopyCoords = async (id: string, lat: number, lng: number) => {
+    const ok = await copyTextToClipboard(`${lat.toFixed(7)}, ${lng.toFixed(7)}`);
+    if (ok) {
+      setCopiedCoordId(id);
+      setTimeout(() => setCopiedCoordId(null), 1800);
+    }
   };
 
   const handleFocusLocationOnMap = (clickId: string) => {
@@ -328,7 +375,7 @@ export function AnalyticsDashboard({ links }: AnalyticsDashboardProps) {
             <select
               value={selectedLinkId}
               onChange={(e) => setSelectedLinkId(e.target.value)}
-              className="bg-transparent text-slate-700 dark:text-slate-200 font-medium focus:outline-none w-full max-w-[220px] sm:max-w-[260px] truncate"
+              className="bg-transparent text-slate-700 dark:text-slate-200 text-base sm:text-xs font-medium focus:outline-none w-full max-w-[220px] sm:max-w-[260px] truncate"
             >
               <option
                 value="all"

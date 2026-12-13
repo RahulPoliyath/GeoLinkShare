@@ -243,6 +243,7 @@ export function Navbar({ activeTab, setActiveTab }: NavbarProps) {
 
   return (
     <header
+      style={{ paddingTop: 'env(safe-area-inset-top)' }}
       className={`sticky top-0 z-40 w-full border-b transition-all duration-200 ${
         scrolled
           ? 'border-slate-200/90 dark:border-white/15 bg-white/85 dark:bg-slate-950/85 backdrop-blur-xl shadow-sm shadow-slate-900/5 dark:shadow-black/40'

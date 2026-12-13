@@ -11,6 +11,7 @@ import {
   buildContinentDotData,
   latLonToVector3,
 } from '@/lib/world-coastlines';
+import { getAdaptiveWebglPixelRatio } from '@/lib/utils';
 
 // Module-scope reusable math objects for zero-GC animation loop
 const _raycaster = new THREE.Raycaster();
@@ -222,7 +223,8 @@ export function HeroParticleGlobe() {
 
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
-    const pixelRatio = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    let qualityStep = 0;
+    let pixelRatio = getAdaptiveWebglPixelRatio(isSoftwareGl, qualityStep);
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -774,6 +776,7 @@ export function HeroParticleGlobe() {
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
       updatePointerFromClient(e.clientX, e.clientY);
     };
     const onPointerLeave = () => {
@@ -785,35 +788,36 @@ export function HeroParticleGlobe() {
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     container.addEventListener('pointerleave', onPointerLeave, { passive: true });
 
-    const onResize = () => {
+    const syncViewportAndDpr = () => {
       if (!container) return;
       const w = Math.max(1, container.clientWidth);
       const h = Math.max(1, container.clientHeight);
+      pixelRatio = getAdaptiveWebglPixelRatio(isSoftwareGl, qualityStep);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(pixelRatio);
       renderer.setSize(w, h);
+      continentDotMat.uniforms.uPixelRatio.value = pixelRatio;
+      orbitMat.uniforms.uPixelRatio.value = pixelRatio;
+      riverMat.uniforms.uPixelRatio.value = pixelRatio;
       if (composer) {
+        composer.setPixelRatio(pixelRatio);
         composer.setSize(w, h);
       }
     };
-    const resizeObserver = new ResizeObserver(onResize);
+    const resizeObserver = new ResizeObserver(syncViewportAndDpr);
     resizeObserver.observe(container);
 
-    const onContextLost = (e: Event) => {
-      e.preventDefault();
-      setWebglFailed(true);
-    };
-    const onContextRestored = () => {
-      setWebglFailed(false);
-    };
-    canvas.addEventListener('webglcontextlost', onContextLost);
-    canvas.addEventListener('webglcontextrestored', onContextRestored);
-
-    // ================= 6. ANIMATION LOOP (WITH SOFTWARE-GL PACING) =================
+    // ================= 6. ANIMATION LOOP (PAUSES WHEN OFF-SCREEN OR HIDDEN) =================
     let frameId = 0;
     let disposed = false;
+    let contextLost = false;
+    let isPageVisible = typeof document !== 'undefined' ? document.visibilityState !== 'hidden' : true;
+    let isInViewport = true;
     let lastNow = performance.now();
     let elapsedTime = 0;
+    let slowFrames = 0;
+    let slowWindowStart = 0;
 
     function afterDraw(cb: () => void) {
       const gl = renderer.getContext() as WebGL2RenderingContext;
@@ -824,7 +828,7 @@ export function HeroParticleGlobe() {
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       gl.flush();
       const poll = () => {
-        if (disposed) {
+        if (disposed || contextLost || !isPageVisible || !isInViewport) {
           if (sync) gl.deleteSync(sync);
           return;
         }
@@ -847,12 +851,49 @@ export function HeroParticleGlobe() {
       }
     }
 
+    const cancelScheduledTick = () => {
+      window.cancelAnimationFrame(frameId);
+      window.clearTimeout(frameId);
+      frameId = 0;
+    };
+
+    const resumeLoopIfReady = () => {
+      if (disposed || contextLost || !isPageVisible || !isInViewport) return;
+      if (prefersReducedMotion) {
+        renderFrame();
+        return;
+      }
+      if (frameId === 0) {
+        lastNow = performance.now();
+        frameId = window.requestAnimationFrame(tick);
+      }
+    };
+
     function tick() {
-      if (disposed) return;
+      frameId = 0;
+      if (disposed || contextLost || !isPageVisible || !isInViewport) return;
 
       const now = performance.now();
-      const delta = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+      const rawDeltaMs = now - lastNow;
+      const delta = Math.min(0.05, Math.max(0.001, rawDeltaMs / 1000));
       lastNow = now;
+
+      // Adaptive GPU watchdog for mid/low-tier mobile & tablet chips
+      if (!isSoftwareGl && !prefersReducedMotion && qualityStep < 2) {
+        if (rawDeltaMs > 28) {
+          if (slowWindowStart === 0) slowWindowStart = now;
+          slowFrames++;
+          if (slowFrames >= 20 && now - slowWindowStart < 2500) {
+            qualityStep++;
+            slowFrames = 0;
+            slowWindowStart = 0;
+            syncViewportAndDpr();
+          }
+        } else {
+          slowFrames = Math.max(0, slowFrames - 1);
+          if (slowFrames === 0) slowWindowStart = 0;
+        }
+      }
 
       if (!prefersReducedMotion) {
         elapsedTime += delta;
@@ -896,12 +937,52 @@ export function HeroParticleGlobe() {
       }
     }
 
+    const onVisibilityChange = () => {
+      isPageVisible = document.visibilityState !== 'hidden';
+      if (!isPageVisible) {
+        cancelScheduledTick();
+      } else {
+        resumeLoopIfReady();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    const intersectionObserver = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.some((entry) => entry.isIntersecting);
+        isInViewport = visible;
+        if (!visible) {
+          cancelScheduledTick();
+        } else {
+          resumeLoopIfReady();
+        }
+      },
+      { threshold: 0.01 }
+    );
+    intersectionObserver.observe(container);
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
+      cancelScheduledTick();
+      setWebglFailed(true);
+    };
+    const onContextRestored = () => {
+      contextLost = false;
+      setWebglFailed(false);
+      syncViewportAndDpr();
+      resumeLoopIfReady();
+    };
+    canvas.addEventListener('webglcontextlost', onContextLost);
+    canvas.addEventListener('webglcontextrestored', onContextRestored);
+
     tick();
 
     return () => {
       disposed = true;
-      window.cancelAnimationFrame(frameId);
-      window.clearTimeout(frameId);
+      cancelScheduledTick();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      intersectionObserver.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerleave', onPointerLeave);
       canvas.removeEventListener('webglcontextlost', onContextLost);
@@ -920,7 +1001,7 @@ export function HeroParticleGlobe() {
   }, []);
 
   return (
-    <div className="absolute inset-0 bg-[#020813] overflow-hidden">
+    <div className="absolute inset-0 bg-[#020813] overflow-hidden touch-pan-y">
       {/* Dedicated WebGL Mount Container */}
       <div ref={mountRef} className="w-full h-full" />
 

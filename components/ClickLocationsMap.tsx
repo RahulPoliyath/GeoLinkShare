@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type LType from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type * as MapLibreType from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import {
   MapPin,
   Crosshair,
@@ -15,9 +15,10 @@ import {
   Tablet,
   Layers,
   Clock,
+  Box,
 } from 'lucide-react';
 import { useTheme } from './ThemeProvider';
-import { getCountryFlag, getRelativeTime } from '@/lib/utils';
+import { copyTextToClipboard, getCountryFlag, getRelativeTime } from '@/lib/utils';
 
 export interface MapClickLocation {
   id: string;
@@ -48,13 +49,86 @@ interface ClickLocationsMapProps {
   onSelectLocation: (id: string) => void;
 }
 
+type VectorStyleMode = 'adaptive' | 'liberty' | 'fiord' | 'bright';
+
+const OPENFREEMAP_STYLES = {
+  liberty: 'https://tiles.openfreemap.org/styles/liberty',
+  dark: 'https://tiles.openfreemap.org/styles/dark',
+  fiord: 'https://tiles.openfreemap.org/styles/fiord',
+  bright: 'https://tiles.openfreemap.org/styles/bright',
+} as const;
+
+const GPS_ACCURACY_SOURCE_ID = 'xrgeolink-gps-accuracy-source';
+const GPS_ACCURACY_FILL_LAYER_ID = 'xrgeolink-gps-accuracy-fill';
+const GPS_ACCURACY_LINE_LAYER_ID = 'xrgeolink-gps-accuracy-outline';
+const EXTRUSION_LAYER_ID = 'xrgeolink-3d-buildings';
+
+function resolveOpenFreeMapStyleUrl(mode: VectorStyleMode, theme: string): string {
+  if (mode === 'liberty') return OPENFREEMAP_STYLES.liberty;
+  if (mode === 'fiord') return OPENFREEMAP_STYLES.fiord;
+  if (mode === 'bright') return OPENFREEMAP_STYLES.bright;
+  return theme === 'dark' ? OPENFREEMAP_STYLES.dark : OPENFREEMAP_STYLES.liberty;
+}
+
+function nextStyleMode(current: VectorStyleMode): VectorStyleMode {
+  if (current === 'adaptive') return 'liberty';
+  if (current === 'liberty') return 'fiord';
+  if (current === 'fiord') return 'bright';
+  return 'adaptive';
+}
+
+function styleLabel(mode: VectorStyleMode): string {
+  if (mode === 'liberty') return 'Liberty 3D';
+  if (mode === 'fiord') return 'Fiord 3D';
+  if (mode === 'bright') return 'Bright 3D';
+  return 'Auto 3D';
+}
+
+function createAccuracyCircleFeature(
+  lng: number,
+  lat: number,
+  radiusMeters: number,
+  id: string
+) {
+  const steps = 48;
+  const earthRadiusMeters = 6378137;
+  const latRad = (lat * Math.PI) / 180;
+  const angularDistance = Math.max(radiusMeters, 3) / earthRadiusMeters;
+  const ring: [number, number][] = [];
+
+  for (let i = 0; i <= steps; i++) {
+    const bearing = (i / steps) * 2 * Math.PI;
+    const destLat = Math.asin(
+      Math.sin(latRad) * Math.cos(angularDistance) +
+        Math.cos(latRad) * Math.sin(angularDistance) * Math.cos(bearing)
+    );
+    const destLng =
+      (lng * Math.PI) / 180 +
+      Math.atan2(
+        Math.sin(bearing) * Math.sin(angularDistance) * Math.cos(latRad),
+        Math.cos(angularDistance) - Math.sin(latRad) * Math.sin(destLat)
+      );
+    ring.push([(destLng * 180) / Math.PI, (destLat * 180) / Math.PI]);
+  }
+
+  return {
+    type: 'Feature' as const,
+    properties: { id },
+    geometry: {
+      type: 'Polygon' as const,
+      coordinates: [ring],
+    },
+  };
+}
+
 function buildSafePopupElement(loc: MapClickLocation): HTMLElement {
   const wrap = document.createElement('div');
-  wrap.style.minWidth = '200px';
+  wrap.style.minWidth = '204px';
   wrap.style.fontFamily = 'ui-sans-serif, system-ui, sans-serif';
   wrap.style.fontSize = '12px';
   wrap.style.lineHeight = '1.45';
   wrap.style.color = '#0f172a';
+  wrap.style.padding = '2px 0';
 
   const header = document.createElement('div');
   header.style.fontWeight = '700';
@@ -112,21 +186,39 @@ export function ClickLocationsMap({
 }: ClickLocationsMapProps) {
   const { theme } = useTheme();
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<LType.Map | null>(null);
-  const tileLayerRef = useRef<LType.TileLayer | null>(null);
-  const markersLayerRef = useRef<LType.LayerGroup | null>(null);
-  const markerByIdRef = useRef<Map<string, LType.Marker>>(new Map());
-  const leafletRef = useRef<typeof LType | null>(null);
+  const mapRef = useRef<MapLibreType.Map | null>(null);
+  const maplibreglRef = useRef<typeof MapLibreType | null>(null);
+  const markerMapRef = useRef<Map<string, MapLibreType.Marker>>(new Map());
+  const popupMapRef = useRef<Map<string, MapLibreType.Popup>>(new Map());
   const lastAutoFittedKeyRef = useRef<string>('');
+  const appliedStyleUrlRef = useRef<string>('');
   const onSelectRef = useRef(onSelectLocation);
   useEffect(() => {
     onSelectRef.current = onSelectLocation;
   }, [onSelectLocation]);
 
   const [sourceFilter, setSourceFilter] = useState<'all' | 'gps' | 'ip'>('all');
-  const [tileMode, setTileMode] = useState<'adaptive' | 'street'>('adaptive');
+  const [styleMode, setStyleMode] = useState<VectorStyleMode>('adaptive');
+  const [is3DMode, setIs3DMode] = useState(true);
   const [mapReady, setMapReady] = useState(false);
+  const [mapError, setMapError] = useState<string | null>(null);
   const [copiedCoords, setCopiedCoords] = useState(false);
+
+  const is3DRef = useRef(is3DMode);
+  useEffect(() => {
+    is3DRef.current = is3DMode;
+  }, [is3DMode]);
+
+  const isDarkSurface = useMemo(() => {
+    if (styleMode === 'fiord') return true;
+    if (styleMode === 'liberty' || styleMode === 'bright') return false;
+    return theme === 'dark';
+  }, [styleMode, theme]);
+
+  const isDarkSurfaceRef = useRef(isDarkSurface);
+  useEffect(() => {
+    isDarkSurfaceRef.current = isDarkSurface;
+  }, [isDarkSurface]);
 
   const filteredLocations = useMemo(() => {
     if (sourceFilter === 'all') return locations;
@@ -151,7 +243,7 @@ export function ClickLocationsMap({
     [locations]
   );
 
-  // Compute slightly fanned coordinates for overlapping IP city markers so every click pin is clickable
+  // Slightly fan overlapping IP city markers so every click pin remains selectable
   const plottedLocations = useMemo(() => {
     const coordBucketCounts = new Map<string, number>();
     return filteredLocations.map((loc) => {
@@ -173,88 +265,270 @@ export function ClickLocationsMap({
     });
   }, [filteredLocations]);
 
-  // Initialize Leaflet map once on client mount
+  const accuracyGeoJson = useMemo(() => {
+    const features = plottedLocations
+      .filter(
+        ({ loc }) =>
+          loc.geoSource === 'gps' && loc.accuracyMeters != null && loc.accuracyMeters > 0
+      )
+      .map(({ loc, plotLat, plotLng }) =>
+        createAccuracyCircleFeature(plotLng, plotLat, loc.accuracyMeters || 5, loc.id)
+      );
+
+    return {
+      type: 'FeatureCollection' as const,
+      features,
+    };
+  }, [plottedLocations]);
+
+  const accuracyGeoJsonRef = useRef(accuracyGeoJson);
+  useEffect(() => {
+    accuracyGeoJsonRef.current = accuracyGeoJson;
+  }, [accuracyGeoJson]);
+
+  const sync3DBuildingsAndAccuracyLayer = useCallback((map: MapLibreType.Map) => {
+    try {
+      if (!map.getStyle()) return;
+      // Ensure 3D fill-extrusion buildings are enabled across all OpenFreeMap styles
+      const hasNative3D = Boolean(map.getLayer('building-3d'));
+      if (!hasNative3D && map.getSource('openmaptiles') && !map.getLayer(EXTRUSION_LAYER_ID)) {
+        const layers = map.getStyle()?.layers || [];
+        const labelLayerId = layers.find(
+          (layer) =>
+            layer.type === 'symbol' &&
+            Boolean((layer.layout as Record<string, unknown> | undefined)?.['text-field'])
+        )?.id;
+
+        const dark = isDarkSurfaceRef.current;
+        map.addLayer(
+          {
+            id: EXTRUSION_LAYER_ID,
+            source: 'openmaptiles',
+            'source-layer': 'building',
+            type: 'fill-extrusion',
+            minzoom: 13.5,
+            paint: {
+              'fill-extrusion-color': dark ? '#1e293b' : '#cbd5e1',
+              'fill-extrusion-height': [
+                'interpolate',
+                ['linear'],
+                ['zoom'],
+                13.5,
+                0,
+                14.5,
+                ['coalesce', ['get', 'render_height'], 12],
+              ],
+              'fill-extrusion-base': [
+                'interpolate',
+                ['linear'],
+                ['zoom'],
+                13.5,
+                0,
+                14.5,
+                ['coalesce', ['get', 'render_min_height'], 0],
+              ],
+              'fill-extrusion-opacity': dark ? 0.78 : 0.72,
+            },
+          },
+          labelLayerId
+        );
+      }
+
+      // Ensure true-meter GPS accuracy polygon layer exists and stays updated
+      const existingSource = map.getSource(GPS_ACCURACY_SOURCE_ID) as
+        | MapLibreType.GeoJSONSource
+        | undefined;
+      if (existingSource) {
+        existingSource.setData(accuracyGeoJsonRef.current);
+      } else {
+        map.addSource(GPS_ACCURACY_SOURCE_ID, {
+          type: 'geojson',
+          data: accuracyGeoJsonRef.current,
+        });
+        map.addLayer({
+          id: GPS_ACCURACY_FILL_LAYER_ID,
+          type: 'fill',
+          source: GPS_ACCURACY_SOURCE_ID,
+          paint: {
+            'fill-color': '#10b981',
+            'fill-opacity': 0.16,
+          },
+        });
+        map.addLayer({
+          id: GPS_ACCURACY_LINE_LAYER_ID,
+          type: 'line',
+          source: GPS_ACCURACY_SOURCE_ID,
+          paint: {
+            'line-color': '#10b981',
+            'line-width': 1.75,
+            'line-opacity': 0.85,
+          },
+        });
+      }
+    } catch {
+      // Style may still be transitioning; next style.load handles attachment cleanly
+    }
+  }, []);
+
+  // Initialize MapLibre GL + OpenFreeMap 3D Vector instance once on client mount
   useEffect(() => {
     let cancelled = false;
-    const markerMap = markerByIdRef.current;
+    let resizeObserver: ResizeObserver | null = null;
+    const markerMap = markerMapRef.current;
+    const popupMap = popupMapRef.current;
+    const initialStyle = resolveOpenFreeMapStyleUrl('adaptive', theme);
+
+    const handleViewportResize = () => {
+      try {
+        mapRef.current?.resize();
+      } catch {
+        // Ignore resize calls before style ready
+      }
+    };
 
     async function initMap() {
       if (!containerRef.current || mapRef.current) return;
-      const L = (await import('leaflet')).default;
-      if (cancelled || !containerRef.current) return;
+      try {
+        const mod = await import('maplibre-gl');
+        const maplibregl = (
+          'default' in mod && mod.default
+            ? (mod as unknown as { default: typeof MapLibreType }).default
+            : mod
+        ) as typeof MapLibreType;
+        if (cancelled || !containerRef.current) return;
 
-      leafletRef.current = L;
-      const map = L.map(containerRef.current, {
-        center: [20, 10],
-        zoom: 2,
-        minZoom: 2,
-        maxZoom: 19,
-        worldCopyJump: true,
-        zoomControl: true,
-      });
+        maplibreglRef.current = maplibregl;
+        appliedStyleUrlRef.current = initialStyle;
 
-      const markersLayer = L.layerGroup().addTo(map);
-      mapRef.current = map;
-      markersLayerRef.current = markersLayer;
-      setMapReady(true);
+        if (typeof maplibregl.setWorkerUrl === 'function' && typeof window !== 'undefined') {
+          maplibregl.setWorkerUrl(
+            `${window.location.origin}/vendor/maplibre-gl-worker.js?v=6.19.0`
+          );
+        }
+
+        const map = new maplibregl.Map({
+          container: containerRef.current,
+          style: initialStyle,
+          center: [10, 20],
+          zoom: 1.75,
+          pitch: 36,
+          bearing: 0,
+          maxPitch: 70,
+          minZoom: 1.2,
+          maxZoom: 19,
+          attributionControl: { compact: true },
+        });
+
+        map.addControl(
+          new maplibregl.NavigationControl({
+            visualizePitch: true,
+            showCompass: true,
+            showZoom: true,
+          }),
+          'top-right'
+        );
+
+        map.on('style.load', () => {
+          sync3DBuildingsAndAccuracyLayer(map);
+        });
+
+        map.on('load', () => {
+          if (cancelled) return;
+          sync3DBuildingsAndAccuracyLayer(map);
+          map.resize();
+          setMapReady(true);
+        });
+
+        map.on('error', (e: { error?: { message?: string } }) => {
+          const msg = e?.error?.message || '';
+          if (/webgl/i.test(msg)) {
+            setMapError('WebGL is unavailable in this browser environment to render 3D vector maps.');
+          } else if (/worker/i.test(msg)) {
+            setMapError('Map tile worker could not be initialized in this browser environment.');
+          }
+        });
+
+        mapRef.current = map;
+
+        if (containerRef.current && typeof ResizeObserver !== 'undefined') {
+          resizeObserver = new ResizeObserver(handleViewportResize);
+          resizeObserver.observe(containerRef.current);
+        }
+        window.addEventListener('orientationchange', handleViewportResize);
+      } catch (err) {
+        if (!cancelled) {
+          setMapError(
+            err instanceof Error
+              ? err.message
+              : 'Unable to initialize 3D WebGL vector map engine.'
+          );
+        }
+      }
     }
 
     initMap();
 
     return () => {
       cancelled = true;
+      resizeObserver?.disconnect();
+      window.removeEventListener('orientationchange', handleViewportResize);
+      markerMap.forEach((m) => m.remove());
+      markerMap.clear();
+      popupMap.forEach((p) => p.remove());
+      popupMap.clear();
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
-        tileLayerRef.current = null;
-        markersLayerRef.current = null;
-        markerMap.clear();
       }
     };
-  }, []);
+    // Initial theme only used on boot; dynamic theme switching handled below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sync3DBuildingsAndAccuracyLayer]);
 
-  // Switch tile layer dynamically with theme or street mode toggle
+  // Switch OpenFreeMap vector style when theme or styleMode changes
   useEffect(() => {
     const map = mapRef.current;
-    const L = leafletRef.current;
-    if (!map || !L || !mapReady) return;
+    if (!map || !mapReady) return;
+    const nextUrl = resolveOpenFreeMapStyleUrl(styleMode, theme);
+    if (appliedStyleUrlRef.current === nextUrl) return;
+    appliedStyleUrlRef.current = nextUrl;
+    map.setStyle(nextUrl);
+  }, [theme, styleMode, mapReady]);
 
-    if (tileLayerRef.current) {
-      map.removeLayer(tileLayerRef.current);
-      tileLayerRef.current = null;
-    }
-
-    let url = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-    let attribution = '&copy; OpenStreetMap contributors &copy; CARTO';
-    let maxZoom = 19;
-
-    if (tileMode === 'street') {
-      url = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-      attribution = '&copy; OpenStreetMap contributors';
-    } else if (theme === 'dark') {
-      url = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-    }
-
-    const layer = L.tileLayer(url, {
-      attribution,
-      maxZoom,
-      subdomains: tileMode === 'street' ? [] : ['a', 'b', 'c', 'd'],
+  // Smoothly animate 3D pitch vs top-down 2D view
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    map.easeTo({
+      pitch: is3DMode ? 50 : 0,
+      bearing: is3DMode ? -14 : 0,
+      duration: 650,
     });
-    layer.addTo(map);
-    tileLayerRef.current = layer;
-  }, [theme, tileMode, mapReady]);
+  }, [is3DMode, mapReady]);
 
-  // Render visitor click pins & accuracy circles
+  // Render DOM pins, popups, GPS accuracy circles, and fit initial bounds
   useEffect(() => {
     const map = mapRef.current;
-    const L = leafletRef.current;
-    const layerGroup = markersLayerRef.current;
-    if (!map || !L || !layerGroup || !mapReady) return;
+    const maplibregl = maplibreglRef.current;
+    if (!map || !maplibregl || !mapReady) return;
 
-    layerGroup.clearLayers();
-    markerByIdRef.current.clear();
+    // Update GPS accuracy polygon GeoJSON source
+    const accuracySource = map.getSource(GPS_ACCURACY_SOURCE_ID) as
+      | MapLibreType.GeoJSONSource
+      | undefined;
+    if (accuracySource) {
+      accuracySource.setData(accuracyGeoJson);
+    } else {
+      sync3DBuildingsAndAccuracyLayer(map);
+    }
 
-    const boundsCoords: [number, number][] = [];
+    // Rebuild markers cleanly
+    markerMapRef.current.forEach((m) => m.remove());
+    markerMapRef.current.clear();
+    popupMapRef.current.forEach((p) => p.remove());
+    popupMapRef.current.clear();
+
+    const bounds = new maplibregl.LngLatBounds();
 
     for (const { loc, plotLat, plotLng } of plottedLocations) {
       const isSelected = activeLocation?.id === loc.id;
@@ -263,60 +537,64 @@ export function ClickLocationsMap({
       const coreColor = isSelected ? '#4f46e5' : isGps ? '#059669' : '#0284c7';
       const size = isSelected ? 22 : 16;
 
-      if (isGps && loc.accuracyMeters != null && loc.accuracyMeters > 0) {
-        L.circle([plotLat, plotLng], {
-          radius: Math.max(loc.accuracyMeters, 2),
-          color: '#10b981',
-          weight: 1.5,
-          opacity: 0.75,
-          fillColor: '#10b981',
-          fillOpacity: 0.14,
-        }).addTo(layerGroup);
-      }
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.ariaLabel = `${loc.city}, ${loc.countryName} (${loc.shortCode})`;
+      el.style.width = `${size}px`;
+      el.style.height = `${size}px`;
+      el.style.borderRadius = '9999px';
+      el.style.background = coreColor;
+      el.style.border = '2.5px solid #ffffff';
+      el.style.boxShadow = `0 0 0 ${isSelected ? 5 : 3}px ${ringColor}48, 0 6px 16px rgba(15, 23, 42, 0.45)`;
+      el.style.cursor = 'pointer';
+      el.style.padding = '0';
+      el.style.outline = 'none';
+      el.style.transition = 'transform 160ms ease, box-shadow 160ms ease';
 
-      const icon = L.divIcon({
-        className: 'lp-map-marker-icon',
-        html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${coreColor};border:2.5px solid #ffffff;box-shadow:0 0 0 3px ${ringColor}44,0 4px 12px rgba(15,23,42,0.45);transform:translate(-50%,-50%);cursor:pointer;"></div>`,
-        iconSize: [0, 0],
-        iconAnchor: [0, 0],
-      });
-
-      const marker = L.marker([plotLat, plotLng], {
-        icon,
-        zIndexOffset: isSelected ? 600 : isGps ? 300 : 100,
-      });
-
-      marker.bindPopup(buildSafePopupElement(loc), {
+      const popup = new maplibregl.Popup({
+        offset: 16,
         closeButton: true,
-        offset: [0, -8],
-      });
+        maxWidth: '280px',
+      }).setDOMContent(buildSafePopupElement(loc));
 
-      marker.on('click', () => {
+      const marker = new maplibregl.Marker({ element: el, anchor: 'center' })
+        .setLngLat([plotLng, plotLat])
+        .setPopup(popup)
+        .addTo(map);
+
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
         onSelectRef.current(loc.id);
       });
 
-      marker.addTo(layerGroup);
-      markerByIdRef.current.set(loc.id, marker);
-      boundsCoords.push([plotLat, plotLng]);
+      markerMapRef.current.set(loc.id, marker);
+      popupMapRef.current.set(loc.id, popup);
+      bounds.extend([plotLng, plotLat]);
     }
 
-    // Fit map cleanly whenever the set of visible location IDs changes
     const boundsKey = plottedLocations.map((p) => p.loc.id).join('|');
-    if (boundsCoords.length > 0 && lastAutoFittedKeyRef.current !== boundsKey) {
+    if (plottedLocations.length > 0 && lastAutoFittedKeyRef.current !== boundsKey) {
       lastAutoFittedKeyRef.current = boundsKey;
-      if (boundsCoords.length === 1) {
-        const only = plottedLocations[0].loc;
-        map.setView(boundsCoords[0], only.geoSource === 'gps' ? 16 : 11, {
-          animate: false,
+      if (plottedLocations.length === 1) {
+        const only = plottedLocations[0];
+        map.jumpTo({
+          center: [only.plotLng, only.plotLat],
+          zoom: only.loc.geoSource === 'gps' ? 16 : 11,
+          pitch: is3DRef.current ? 52 : 0,
+          bearing: is3DRef.current ? -14 : 0,
         });
       } else {
-        const bounds = L.latLngBounds(boundsCoords);
-        map.fitBounds(bounds, { padding: [44, 44], maxZoom: 14, animate: false });
+        map.fitBounds(bounds, {
+          padding: 52,
+          maxZoom: 14.5,
+          duration: 0,
+          pitch: is3DRef.current ? 42 : 0,
+        });
       }
     }
-  }, [plottedLocations, activeLocation?.id, mapReady]);
+  }, [plottedLocations, activeLocation?.id, mapReady, accuracyGeoJson, sync3DBuildingsAndAccuracyLayer]);
 
-  // Focus & open popup when a user selects a specific click row
+  // Smoothly fly camera & open popup when a user selects a specific click row
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady || !selectedLocationId) return;
@@ -325,43 +603,69 @@ export function ClickLocationsMap({
 
     const targetZoom =
       match.loc.geoSource === 'gps'
-        ? Math.max(map.getZoom(), 16)
-        : Math.max(map.getZoom(), 11);
+        ? Math.max(map.getZoom(), 16.2)
+        : Math.max(map.getZoom(), 11.5);
 
-    map.flyTo([match.plotLat, match.plotLng], targetZoom, {
-      duration: 0.6,
+    map.flyTo({
+      center: [match.plotLng, match.plotLat],
+      zoom: targetZoom,
+      pitch: is3DRef.current ? 54 : 0,
+      bearing: is3DRef.current ? -16 : 0,
+      duration: 850,
+      essential: true,
     });
-    const marker = markerByIdRef.current.get(match.loc.id);
+
+    const marker = markerMapRef.current.get(match.loc.id);
     if (marker) {
-      marker.openPopup();
+      markerMapRef.current.forEach((other, id) => {
+        if (id !== match.loc.id && other.getPopup()?.isOpen()) {
+          other.togglePopup();
+        }
+      });
+      if (!marker.getPopup()?.isOpen()) {
+        marker.togglePopup();
+      }
     }
   }, [selectedLocationId, plottedLocations, mapReady]);
 
   const handleFitAll = () => {
     const map = mapRef.current;
-    const L = leafletRef.current;
-    if (!map || !L || plottedLocations.length === 0) return;
+    const maplibregl = maplibreglRef.current;
+    if (!map || !maplibregl || plottedLocations.length === 0) return;
 
     if (plottedLocations.length === 1) {
       const only = plottedLocations[0];
-      map.flyTo([only.plotLat, only.plotLng], only.loc.geoSource === 'gps' ? 16 : 11, {
-        duration: 0.5,
+      map.flyTo({
+        center: [only.plotLng, only.plotLat],
+        zoom: only.loc.geoSource === 'gps' ? 16 : 11,
+        pitch: is3DMode ? 52 : 0,
+        bearing: is3DMode ? -14 : 0,
+        duration: 750,
+        essential: true,
       });
       return;
     }
 
-    const bounds = L.latLngBounds(plottedLocations.map((p) => [p.plotLat, p.plotLng]));
-    map.fitBounds(bounds, { padding: [44, 44], maxZoom: 14 });
+    const bounds = new maplibregl.LngLatBounds();
+    plottedLocations.forEach((p) => bounds.extend([p.plotLng, p.plotLat]));
+    map.fitBounds(bounds, {
+      padding: 52,
+      maxZoom: 14.5,
+      pitch: is3DMode ? 42 : 0,
+      duration: 750,
+    });
   };
 
-  const handleCopyActiveCoords = () => {
+  const handleCopyActiveCoords = async () => {
     if (!activeLocation) return;
     const decimals = activeLocation.geoSource === 'gps' ? 7 : 4;
-    navigator.clipboard.writeText(
+    const ok = await copyTextToClipboard(
       `${activeLocation.latitude.toFixed(decimals)}, ${activeLocation.longitude.toFixed(decimals)}`
     );
-    setCopiedCoords(true);
-    setTimeout(() => setCopiedCoords(false), 1800);
+    if (ok) {
+      setCopiedCoords(true);
+      setTimeout(() => setCopiedCoords(false), 1800);
+    }
   };
 
   const DeviceIcon =
@@ -413,16 +717,29 @@ export function ClickLocationsMap({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           <button
             type="button"
-            onClick={() =>
-              setTileMode((prev) => (prev === 'adaptive' ? 'street' : 'adaptive'))
-            }
+            onClick={() => setIs3DMode((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-medium transition-colors whitespace-nowrap ${
+              is3DMode
+                ? 'border-indigo-500/40 bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20'
+                : 'border-slate-200/80 dark:border-white/15 bg-white/75 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 text-slate-700 dark:text-slate-200'
+            }`}
+            title="Toggle 3D buildings & camera tilt"
+          >
+            <Box className="w-3.5 h-3.5" />
+            <span>{is3DMode ? '3D Tilt On' : '2D Top-Down'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setStyleMode((prev) => nextStyleMode(prev))}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200/80 dark:border-white/15 bg-white/75 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 font-medium transition-colors whitespace-nowrap"
+            title="Switch OpenFreeMap 3D Vector Style"
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>{tileMode === 'street' ? 'Clean Map' : 'Street Detail'}</span>
+            <span>{styleLabel(styleMode)}</span>
           </button>
 
           {plottedLocations.length > 0 && (
@@ -440,19 +757,31 @@ export function ClickLocationsMap({
 
       {/* Map Viewport + Selected Visitor Location Inspector */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
-        {/* Interactive Map Container (isolated z-index so Leaflet never overlaps sticky Navbar) */}
-        <div className="lg:col-span-2 relative z-0 isolate rounded-2xl overflow-hidden border border-slate-200/80 dark:border-white/15 bg-slate-100 dark:bg-slate-950 min-h-[340px] sm:min-h-[420px]">
-          <div ref={containerRef} className="w-full h-[340px] sm:h-[420px]" />
+        {/* Interactive MapLibre GL + OpenFreeMap 3D Vector Container */}
+        <div className="lg:col-span-2 relative z-0 isolate rounded-2xl overflow-hidden border border-slate-200/80 dark:border-white/15 bg-slate-100 dark:bg-slate-950 min-h-[340px] sm:min-h-[440px]">
+          <div ref={containerRef} className="w-full h-[340px] sm:h-[440px]" />
 
-          {plottedLocations.length === 0 && (
-            <div className="absolute inset-0 z-[500] flex flex-col items-center justify-center p-6 text-center bg-slate-50/80 dark:bg-slate-950/75 backdrop-blur-xs pointer-events-none">
+          {mapError && (
+            <div className="absolute inset-0 z-[500] flex flex-col items-center justify-center p-6 text-center bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-xs">
+              <MapPin className="w-8 h-8 text-amber-500 mb-2" />
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                3D Vector Map Unavailable
+              </p>
+              <p className="text-xs text-slate-600 dark:text-slate-400 max-w-sm mt-1">
+                {mapError}
+              </p>
+            </div>
+          )}
+
+          {!mapError && plottedLocations.length === 0 && (
+            <div className="absolute inset-0 z-[400] flex flex-col items-center justify-center p-6 text-center bg-slate-50/80 dark:bg-slate-950/70 backdrop-blur-xs pointer-events-none">
               <MapPin className="w-8 h-8 text-indigo-500 mb-2" />
               <p className="text-sm font-semibold text-slate-900 dark:text-white">
                 No click locations recorded yet
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs mt-1">
                 When visitors open any of your shortened links, their city or GPS location pin
-                will appear automatically on this map.
+                will appear automatically on this 3D OpenFreeMap canvas.
               </p>
             </div>
           )}
@@ -628,7 +957,7 @@ export function ClickLocationsMap({
       </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-500 dark:text-slate-400">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-500 dark:text-slate-400">
         <span className="inline-flex items-center gap-1.5">
           <Crosshair className="w-3.5 h-3.5 text-emerald-500" />
           <span>Green pin &amp; circle: Exact visitor GNSS/GPS fix</span>
@@ -637,6 +966,11 @@ export function ClickLocationsMap({
         <span className="inline-flex items-center gap-1.5">
           <Globe2 className="w-3.5 h-3.5 text-sky-500" />
           <span>Blue pin: Approximate IP city location</span>
+        </span>
+        <span aria-hidden="true">·</span>
+        <span className="inline-flex items-center gap-1.5">
+          <Box className="w-3.5 h-3.5 text-indigo-500" />
+          <span>OpenFreeMap 3D Vector · Right-drag or two-finger tilt to rotate</span>
         </span>
       </div>
     </div>

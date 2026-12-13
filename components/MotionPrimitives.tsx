@@ -121,7 +121,7 @@ export function SpotlightCard({
   const borderGlow = useMotionTemplate`radial-gradient(240px circle at ${mouseX}px ${mouseY}px, ${borderGlowColor}, transparent 70%)`;
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (prefersReduced) return;
+    if (prefersReduced || e.pointerType !== 'mouse') return;
     const rect = e.currentTarget.getBoundingClientRect();
     mouseX.set(e.clientX - rect.left);
     mouseY.set(e.clientY - rect.top);
@@ -242,7 +242,9 @@ export function MagneticShell({
     <motion.div
       style={{ x: springX, y: springY }}
       onPointerMove={(e) => {
+        if (e.pointerType !== 'mouse') return;
         const rect = e.currentTarget.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
         const relX = (e.clientX - rect.left) / rect.width - 0.5;
         const relY = (e.clientY - rect.top) / rect.height - 0.5;
         x.set(relX * strength * 2);

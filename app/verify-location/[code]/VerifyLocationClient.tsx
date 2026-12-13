@@ -219,10 +219,22 @@ export default function VerifyLocationClient({ code }: { code: string }) {
   const linkUnavailable = Boolean(policy && (!policy.isActive || policy.isExpired));
 
   return (
-    <div className="min-h-screen relative text-slate-900 dark:text-slate-100 flex flex-col justify-center items-center px-4 py-12 transition-colors">
+    <div
+      style={{
+        paddingTop: 'max(3rem, env(safe-area-inset-top))',
+        paddingBottom: 'max(3rem, env(safe-area-inset-bottom))',
+      }}
+      className="min-h-[100dvh] relative text-slate-900 dark:text-slate-100 flex flex-col justify-center items-center px-3 sm:px-4 transition-colors"
+    >
       <AmbientBackdrop />
 
-      <div className="absolute top-4 right-4">
+      <div
+        style={{
+          top: 'max(1rem, env(safe-area-inset-top))',
+          right: 'max(1rem, env(safe-area-inset-right))',
+        }}
+        className="absolute"
+      >
         <ThemeToggle />
       </div>
 
@@ -230,7 +242,7 @@ export default function VerifyLocationClient({ code }: { code: string }) {
         initial={{ opacity: 0, y: 12, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-        className="w-full max-w-md glass-elevated border border-slate-200/80 dark:border-white/15 rounded-2xl p-8"
+        className="w-full max-w-md glass-elevated border border-slate-200/80 dark:border-white/15 rounded-2xl p-5 sm:p-8"
       >
         <div className="flex items-center justify-center w-12 h-12 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 rounded-xl mx-auto mb-5">
           {isPrecisionMode ? <Crosshair className="w-6 h-6" /> : <MapPin className="w-6 h-6" />}
@@ -351,7 +363,7 @@ export default function VerifyLocationClient({ code }: { code: string }) {
                   <span className="flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200">
                     <Satellite
                       className={`w-3.5 h-3.5 ${
-                        status === 'acquiring' ? 'animate-pulse text-indigo-500' : 'text-emerald-500'
+                        status === 'acquiring' ? 'text-indigo-500' : 'text-emerald-500'
                       }`}
                     />
                     <span>

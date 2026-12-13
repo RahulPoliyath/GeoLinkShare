@@ -8,6 +8,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { useTheme } from './ThemeProvider';
 import { LP_BURST_EVENT, ScrollStageState } from '@/lib/scroll-stage';
+import { getAdaptiveWebglPixelRatio } from '@/lib/utils';
 
 // Module-scope reusable math objects for zero-GC render loop
 const _raycaster = new THREE.Raycaster();
@@ -123,7 +124,8 @@ export function CosmicUniverseStage3D({ stageStateRef }: CosmicUniverseStage3DPr
 
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
-    let pixelRatio = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    let qualityStep = 0;
+    let pixelRatio = getAdaptiveWebglPixelRatio(isSoftwareGl, qualityStep);
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -705,6 +707,7 @@ export function CosmicUniverseStage3D({ stageStateRef }: CosmicUniverseStage3DPr
     let darkBlend = isDarkRef.current ? 1 : 0;
 
     const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
       const rect = canvas.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
       _pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -733,11 +736,11 @@ export function CosmicUniverseStage3D({ stageStateRef }: CosmicUniverseStage3DPr
     window.addEventListener('pointerleave', onPointerLeave, { passive: true });
     window.addEventListener(LP_BURST_EVENT, onBurstEvent);
 
-    const onResize = () => {
+    const syncViewportAndDpr = () => {
       if (!container) return;
       const w = Math.max(1, container.clientWidth);
       const h = Math.max(1, container.clientHeight);
-      pixelRatio = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+      pixelRatio = getAdaptiveWebglPixelRatio(isSoftwareGl, qualityStep);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(pixelRatio);
@@ -756,24 +759,19 @@ export function CosmicUniverseStage3D({ stageStateRef }: CosmicUniverseStage3DPr
         );
       }
     };
-    const resizeObserver = new ResizeObserver(onResize);
+    const resizeObserver = new ResizeObserver(syncViewportAndDpr);
     resizeObserver.observe(container);
-
-    const onContextLost = (e: Event) => {
-      e.preventDefault();
-      setWebglFailed(true);
-    };
-    const onContextRestored = () => {
-      setWebglFailed(false);
-    };
-    canvas.addEventListener('webglcontextlost', onContextLost);
-    canvas.addEventListener('webglcontextrestored', onContextRestored);
 
     // ================= 8. ANIMATION LOOP =================
     let frameId = 0;
     let disposed = false;
+    let contextLost = false;
+    let isPageVisible = typeof document !== 'undefined' ? document.visibilityState !== 'hidden' : true;
+    let clearedWhenIdle = false;
     let lastNow = performance.now();
     let elapsedTime = 0;
+    let slowFrames = 0;
+    let slowWindowStart = 0;
 
     function afterDraw(cb: () => void) {
       const gl = renderer.getContext() as WebGL2RenderingContext;
@@ -784,7 +782,7 @@ export function CosmicUniverseStage3D({ stageStateRef }: CosmicUniverseStage3DPr
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       gl.flush();
       const poll = () => {
-        if (disposed) {
+        if (disposed || contextLost || !isPageVisible) {
           if (sync) gl.deleteSync(sync);
           return;
         }
@@ -799,11 +797,27 @@ export function CosmicUniverseStage3D({ stageStateRef }: CosmicUniverseStage3DPr
       frameId = window.setTimeout(poll, 5);
     }
 
+    const cancelScheduledTick = () => {
+      window.cancelAnimationFrame(frameId);
+      window.clearTimeout(frameId);
+      frameId = 0;
+    };
+
+    const resumeLoopIfReady = () => {
+      if (disposed || contextLost || !isPageVisible) return;
+      if (frameId === 0) {
+        lastNow = performance.now();
+        frameId = window.requestAnimationFrame(tick);
+      }
+    };
+
     function tick() {
-      if (disposed) return;
+      frameId = 0;
+      if (disposed || contextLost || !isPageVisible) return;
 
       const now = performance.now();
-      const delta = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+      const rawDeltaMs = now - lastNow;
+      const delta = Math.min(0.05, Math.max(0.001, rawDeltaMs / 1000));
       lastNow = now;
 
       const state = stageStateRef.current;
@@ -811,6 +825,45 @@ export function CosmicUniverseStage3D({ stageStateRef }: CosmicUniverseStage3DPr
       state.burstImpulse = Math.max(0, state.burstImpulse - delta * 1.4);
       localBurstImpulse = Math.max(0, localBurstImpulse - delta * 1.4);
       const totalBurst = Math.min(1.6, state.burstImpulse + localBurstImpulse);
+      const stageInt = Math.max(0, Math.min(1, state.stageIntensity));
+
+      // Bypass full cosmic WebGL & bloom rendering while hero is at top (opacity 0)
+      if (stageInt <= 0.002 && totalBurst <= 0.002) {
+        if (scrimRef.current) {
+          scrimRef.current.style.opacity = '0';
+        }
+        if (!clearedWhenIdle) {
+          renderer.setClearColor(0x000000, 0);
+          renderer.clear();
+          clearedWhenIdle = true;
+        }
+        if (!prefersReducedMotion) {
+          if (isSoftwareGl) {
+            frameId = window.setTimeout(tick, 90);
+          } else {
+            frameId = window.requestAnimationFrame(tick);
+          }
+        }
+        return;
+      }
+      clearedWhenIdle = false;
+
+      // Adaptive GPU watchdog across mobile/tablet/integrated GPUs
+      if (!isSoftwareGl && !prefersReducedMotion && qualityStep < 2) {
+        if (rawDeltaMs > 28) {
+          if (slowWindowStart === 0) slowWindowStart = now;
+          slowFrames++;
+          if (slowFrames >= 20 && now - slowWindowStart < 2500) {
+            qualityStep++;
+            slowFrames = 0;
+            slowWindowStart = 0;
+            syncViewportAndDpr();
+          }
+        } else {
+          slowFrames = Math.max(0, slowFrames - 1);
+          if (slowFrames === 0) slowWindowStart = 0;
+        }
+      }
 
       if (!prefersReducedMotion) {
         elapsedTime += delta;
@@ -820,7 +873,6 @@ export function CosmicUniverseStage3D({ stageStateRef }: CosmicUniverseStage3DPr
       darkBlend = THREE.MathUtils.lerp(darkBlend, targetDark, 1 - Math.exp(-6.0 * delta));
 
       const focus = Math.max(0, Math.min(1, state.transitionFocus));
-      const stageInt = Math.max(0, Math.min(1, state.stageIntensity));
       const progress = state.morphProgress;
       const vel = THREE.MathUtils.clamp(state.scrollVelocity, -4, 4);
       const burstEnergy = Math.min(1.8, focus * 0.95 + totalBurst * 0.85 + Math.abs(vel) * 0.14);
@@ -917,12 +969,37 @@ export function CosmicUniverseStage3D({ stageStateRef }: CosmicUniverseStage3DPr
       }
     }
 
+    const onVisibilityChange = () => {
+      isPageVisible = document.visibilityState !== 'hidden';
+      if (!isPageVisible) {
+        cancelScheduledTick();
+      } else {
+        resumeLoopIfReady();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
+      cancelScheduledTick();
+      setWebglFailed(true);
+    };
+    const onContextRestored = () => {
+      contextLost = false;
+      setWebglFailed(false);
+      syncViewportAndDpr();
+      resumeLoopIfReady();
+    };
+    canvas.addEventListener('webglcontextlost', onContextLost);
+    canvas.addEventListener('webglcontextrestored', onContextRestored);
+
     tick();
 
     return () => {
       disposed = true;
-      window.cancelAnimationFrame(frameId);
-      window.clearTimeout(frameId);
+      cancelScheduledTick();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener(LP_BURST_EVENT, onBurstEvent);

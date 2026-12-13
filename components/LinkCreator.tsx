@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { authFetch, safeReadApiResponse } from '@/lib/client-auth';
 import { extractDestinationBrand } from '@/lib/domain-brand';
+import { copyTextToClipboard } from '@/lib/utils';
 import { MagneticShell, SpotlightCard, SpringToggle } from './MotionPrimitives';
 
 const LINK_CONSTRAINTS = {
@@ -174,11 +175,13 @@ export function LinkCreator({ userId, onLinkCreated, onOpenQr }: LinkCreatorProp
 
   const shortUrl = createdLink ? `${origin}/r/${createdLink.shortCode}` : '';
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     if (!shortUrl) return;
-    navigator.clipboard.writeText(shortUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    const ok = await copyTextToClipboard(shortUrl);
+    if (ok) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
   };
 
   const handleReset = () => {
@@ -398,11 +401,15 @@ export function LinkCreator({ userId, onLinkCreated, onOpenQr }: LinkCreatorProp
                   </div>
                   <input
                     type="text"
+                    inputMode="url"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     value={originalUrl}
                     onChange={(e) => setOriginalUrl(e.target.value)}
                     placeholder="https://example.com/very-long-article-or-resource-page?ref=share..."
                     required
-                    className="w-full pl-10 pr-4 py-3 bg-white/75 dark:bg-slate-950/60 border border-slate-300/80 dark:border-white/15 rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+                    className="w-full pl-10 pr-4 py-3 bg-white/75 dark:bg-slate-950/60 border border-slate-300/80 dark:border-white/15 rounded-xl text-base sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
                   />
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mt-1.5 min-h-[18px]">
@@ -458,10 +465,13 @@ export function LinkCreator({ userId, onLinkCreated, onOpenQr }: LinkCreatorProp
                       </span>
                       <input
                         type="text"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
                         value={customSlug}
                         onChange={(e) => setCustomSlug(e.target.value)}
                         placeholder="my-custom-name"
-                        className="w-full px-3 py-2.5 bg-white/75 dark:bg-slate-950/60 border border-slate-300/80 dark:border-white/15 rounded-r-xl text-xs font-mono text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                        className="w-full px-3 py-2.5 bg-white/75 dark:bg-slate-950/60 border border-slate-300/80 dark:border-white/15 rounded-r-xl text-base sm:text-xs font-mono text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
                       />
                     </div>
                   ) : (
@@ -486,7 +496,7 @@ export function LinkCreator({ userId, onLinkCreated, onOpenQr }: LinkCreatorProp
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Project Proposal Docs"
-                    className="w-full px-3.5 py-2.5 bg-white/75 dark:bg-slate-950/60 border border-slate-300/80 dark:border-white/15 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                    className="w-full px-3.5 py-2.5 bg-white/75 dark:bg-slate-950/60 border border-slate-300/80 dark:border-white/15 rounded-xl text-base sm:text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
                   />
                 </div>
               </div>
@@ -542,10 +552,11 @@ export function LinkCreator({ userId, onLinkCreated, onOpenQr }: LinkCreatorProp
                                 exit={{ opacity: 0, y: -4 }}
                                 transition={{ duration: 0.16 }}
                                 type="password"
+                                autoComplete="new-password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 placeholder="Set link passcode"
-                                className="w-full px-3 py-1.5 bg-white/80 dark:bg-slate-900/80 border border-slate-300/80 dark:border-white/15 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                                className="w-full px-3 py-2 sm:py-1.5 bg-white/80 dark:bg-slate-900/80 border border-slate-300/80 dark:border-white/15 rounded-xl text-base sm:text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500"
                               />
                             )}
                           </AnimatePresence>
@@ -562,7 +573,7 @@ export function LinkCreator({ userId, onLinkCreated, onOpenQr }: LinkCreatorProp
                             onChange={(e) =>
                               setExpiresInDays(e.target.value as 'never' | '1' | '7' | '30')
                             }
-                            className="w-full px-3 py-1.5 bg-white/80 dark:bg-slate-900/80 border border-slate-300/80 dark:border-white/15 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                            className="w-full px-3 py-2 sm:py-1.5 bg-white/80 dark:bg-slate-900/80 border border-slate-300/80 dark:border-white/15 rounded-xl text-base sm:text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
                           >
                             <option
                               value="never"
@@ -668,7 +679,7 @@ export function LinkCreator({ userId, onLinkCreated, onOpenQr }: LinkCreatorProp
                           value={tagsInput}
                           onChange={(e) => setTagsInput(e.target.value)}
                           placeholder="e.g. social, campaign, dev, secret"
-                          className="w-full px-3 py-1.5 bg-white/80 dark:bg-slate-900/80 border border-slate-300/80 dark:border-white/15 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                          className="w-full px-3 py-2 sm:py-1.5 bg-white/80 dark:bg-slate-900/80 border border-slate-300/80 dark:border-white/15 rounded-xl text-base sm:text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500"
                         />
                       </div>
                     </motion.div>
@@ -687,10 +698,12 @@ export function LinkCreator({ userId, onLinkCreated, onOpenQr }: LinkCreatorProp
                       </span>
                       <button
                         type="button"
-                        onClick={() => {
-                          navigator.clipboard.writeText(userId);
-                          setCopiedId(true);
-                          setTimeout(() => setCopiedId(false), 1800);
+                        onClick={async () => {
+                          const ok = await copyTextToClipboard(userId);
+                          if (ok) {
+                            setCopiedId(true);
+                            setTimeout(() => setCopiedId(false), 1800);
+                          }
                         }}
                         className="p-1 rounded-md hover:bg-slate-200/70 dark:hover:bg-white/10 text-slate-500 dark:text-slate-400 shrink-0"
                         title="Copy User ID"

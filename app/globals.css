@@ -36,10 +36,37 @@
   html {
     scroll-behavior: smooth;
     overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
     overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea,
+  [role='button'],
+  [role='tab'],
+  [role='switch'] {
+    touch-action: manipulation;
+  }
+
+  .maplibregl-popup-close-button {
+    min-width: 28px;
+    min-height: 28px;
+    font-size: 16px;
+    line-height: 28px;
+    color: #334155 !important;
+    border-radius: 6px;
+  }
+
+  .maplibregl-popup-close-button:hover {
+    background-color: rgba(15, 23, 42, 0.08) !important;
   }
 
   html.lenis,

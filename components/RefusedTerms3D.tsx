@@ -9,6 +9,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { motion } from 'motion/react';
 import { ShieldAlert, RotateCcw, Lock } from 'lucide-react';
 import { MaskedReveal } from './MotionPrimitives';
+import { getAdaptiveWebglPixelRatio } from '@/lib/utils';
 
 interface RefusedTerms3DProps {
   onRetry: () => void;
@@ -112,11 +113,12 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
+    const initialPr = getAdaptiveWebglPixelRatio(isSoftwareGl);
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(initialPr);
     renderer.setSize(width, height);
     renderer.setClearColor(0x090308, 1);
 
@@ -520,7 +522,7 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
       if (!container) return;
       const nextW = container.clientWidth || window.innerWidth;
       const nextH = container.clientHeight || window.innerHeight;
-      const nextPr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+      const nextPr = getAdaptiveWebglPixelRatio(isSoftwareGl);
 
       camera.aspect = nextW / nextH;
       camera.updateProjectionMatrix();
@@ -530,21 +532,21 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
       emberMat.uniforms.uPixelRatio.value = nextPr;
 
       if (composer && bloomPass) {
+        composer.setPixelRatio(nextPr);
         composer.setSize(nextW, nextH);
         bloomPass.resolution.set(nextW, nextH);
       }
     };
+    const resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(container);
     window.addEventListener('resize', handleResize);
 
-    const handleContextLost = (e: Event) => {
-      e.preventDefault();
-      setWebglUnavailable(true);
-    };
-    domEl.addEventListener('webglcontextlost', handleContextLost);
-
     // 9. Paced Render Loop
-    const clock = new THREE.Clock();
     let frameId = 0;
+    let contextLost = false;
+    let isPageVisible = typeof document !== 'undefined' ? document.visibilityState !== 'hidden' : true;
+    let lastNow = performance.now();
+    let elapsed = 0;
 
     function afterDraw(cb: () => void) {
       const gl = renderer.getContext() as WebGL2RenderingContext;
@@ -555,7 +557,10 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       gl.flush();
       const poll = () => {
-        if (disposed) return;
+        if (disposed || contextLost || !isPageVisible) {
+          if (sync) gl.deleteSync(sync);
+          return;
+        }
         const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
         if (state === gl.UNSIGNALED) {
           frameId = window.setTimeout(poll, 5);
@@ -567,10 +572,27 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
       frameId = window.setTimeout(poll, 5);
     }
 
+    const cancelScheduledTick = () => {
+      window.cancelAnimationFrame(frameId);
+      window.clearTimeout(frameId);
+      frameId = 0;
+    };
+
+    const resumeLoopIfReady = () => {
+      if (disposed || contextLost || !isPageVisible) return;
+      if (frameId === 0) {
+        lastNow = performance.now();
+        frameId = window.requestAnimationFrame(tick);
+      }
+    };
+
     function tick() {
-      if (disposed) return;
-      const delta = Math.min(0.05, clock.getDelta());
-      const elapsed = clock.getElapsedTime();
+      frameId = 0;
+      if (disposed || contextLost || !isPageVisible) return;
+      const now = performance.now();
+      const delta = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+      lastNow = now;
+      elapsed += delta;
 
       pointerSmooth.x = THREE.MathUtils.damp(
         pointerSmooth.x,
@@ -663,12 +685,38 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
       }
     }
 
+    const onVisibilityChange = () => {
+      isPageVisible = document.visibilityState !== 'hidden';
+      if (!isPageVisible) {
+        cancelScheduledTick();
+      } else {
+        resumeLoopIfReady();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
+      cancelScheduledTick();
+      setWebglUnavailable(true);
+    };
+    const handleContextRestored = () => {
+      contextLost = false;
+      setWebglUnavailable(false);
+      handleResize();
+      resumeLoopIfReady();
+    };
+    domEl.addEventListener('webglcontextlost', handleContextLost);
+    domEl.addEventListener('webglcontextrestored', handleContextRestored);
+
     tick();
 
     return () => {
       disposed = true;
-      window.cancelAnimationFrame(frameId);
-      window.clearTimeout(frameId);
+      cancelScheduledTick();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      resizeObserver.disconnect();
 
       domEl.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('pointermove', handlePointerMove);
@@ -676,6 +724,7 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
       domEl.removeEventListener('pointerleave', handlePointerLeave);
       window.removeEventListener('resize', handleResize);
       domEl.removeEventListener('webglcontextlost', handleContextLost);
+      domEl.removeEventListener('webglcontextrestored', handleContextRestored);
 
       for (const geo of geometriesToDispose) geo.dispose();
       for (const mat of materialsToDispose) mat.dispose();
@@ -730,7 +779,13 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
       </div>
 
       {/* Crisp Interactive Error Overlay (pointer-events-none wrapper lets user spin 3D lock freely) */}
-      <div className="relative z-10 pointer-events-none min-h-[100dvh] w-full max-w-4xl mx-auto px-3 sm:px-6 py-5 sm:py-10 flex flex-col justify-between">
+      <div
+        className="relative z-10 pointer-events-none min-h-[100dvh] w-full max-w-4xl mx-auto px-3 sm:px-6 py-5 sm:py-10 flex flex-col justify-between"
+        style={{
+          paddingTop: 'max(1.25rem, env(safe-area-inset-top))',
+          paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))',
+        }}
+      >
         {/* Top Error Header */}
         <div className="text-center space-y-2 pt-1">
           <motion.div
