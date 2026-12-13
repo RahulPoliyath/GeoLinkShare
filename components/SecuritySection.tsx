@@ -56,7 +56,7 @@ export function SecuritySection() {
   return (
     <div className="w-full max-w-7xl mx-auto space-y-8">
       {/* Hero Banner */}
-      <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-200/80 dark:border-white/15 bg-slate-950 shadow-xl min-h-[230px] sm:min-h-[280px] flex items-center">
+      <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-200/80 dark:border-white/15 bg-slate-950 shadow-xl min-h-[14.375rem] sm:min-h-[17.5rem] flex items-center">
         <Image
           src="/images/auth_hero_preview_1794445483732.jpg"
           alt="Security Architecture Dashboard Preview"
@@ -98,7 +98,7 @@ export function SecuritySection() {
               <div className="p-2 rounded-xl bg-white/75 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
                 {pillar.icon}
               </div>
-              <span className="text-[10px] font-mono font-medium text-slate-500 dark:text-slate-400 tracking-wider">
+              <span className="text-[0.625rem] font-mono font-medium text-slate-500 dark:text-slate-400 tracking-wider">
                 {pillar.tag}
               </span>
             </div>

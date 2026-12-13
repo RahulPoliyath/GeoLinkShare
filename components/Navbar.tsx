@@ -321,7 +321,7 @@ export function Navbar({ activeTab, setActiveTab }: NavbarProps) {
       </div>
 
       {/* Auto-fit mobile navigation grid (zero horizontal scroll across 320px-767px screens) */}
-      <nav className="md:hidden border-t border-slate-200/70 dark:border-white/10 px-1.5 py-1.5 grid grid-cols-5 gap-0.5 text-[10px] min-[380px]:text-[11px] font-medium text-slate-600 dark:text-slate-400">
+      <nav className="md:hidden border-t border-slate-200/70 dark:border-white/10 px-1.5 py-1.5 grid grid-cols-5 gap-0.5 text-[0.65rem] min-[380px]:text-[0.6875rem] font-medium text-slate-600 dark:text-slate-400">
         {(
           [
             { id: 'shorten', label: 'Shorten' },
@@ -336,7 +336,7 @@ export function Navbar({ activeTab, setActiveTab }: NavbarProps) {
             <button
               key={item.id}
               onClick={() => setActiveTab(item.id)}
-              className={`relative flex items-center justify-center whitespace-nowrap py-1.5 px-1 rounded-lg transition-colors ${
+              className={`relative min-w-0 flex items-center justify-center whitespace-nowrap overflow-hidden py-1.5 px-1 rounded-lg transition-colors ${
                 active
                   ? 'text-indigo-600 dark:text-indigo-400 font-semibold bg-indigo-500/[0.06] dark:bg-indigo-400/[0.08]'
                   : 'hover:text-slate-900 dark:hover:text-white'

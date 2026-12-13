@@ -277,8 +277,8 @@ export function LinkCreator({ userId, onLinkCreated, onOpenQr }: LinkCreatorProp
                 </div>
 
                 {/* Short URL Box */}
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                  <div className="flex-1 px-4 py-3 bg-white/80 dark:bg-slate-950/70 border border-slate-200/80 dark:border-white/15 rounded-xl font-mono text-sm text-indigo-600 dark:text-indigo-400 font-medium truncate select-all">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-0">
+                  <div className="flex-1 min-w-0 px-4 py-3 bg-white/80 dark:bg-slate-950/70 border border-slate-200/80 dark:border-white/15 rounded-xl font-mono text-sm text-indigo-600 dark:text-indigo-400 font-medium truncate select-all">
                     {shortUrl}
                   </div>
 
@@ -337,8 +337,8 @@ export function LinkCreator({ userId, onLinkCreated, onOpenQr }: LinkCreatorProp
                 </div>
 
                 {/* Metadata summary */}
-                <div className="mt-4 pt-4 border-t border-emerald-500/20 flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-slate-300">
-                  <span className="truncate max-w-md">
+                <div className="mt-4 pt-4 border-t border-emerald-500/20 flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-slate-300 min-w-0">
+                  <span className="truncate max-w-full sm:max-w-md min-w-0">
                     <strong className="text-slate-800 dark:text-white">Destination:</strong>{' '}
                     {createdLink.originalUrl}
                   </span>
@@ -475,14 +475,14 @@ export function LinkCreator({ userId, onLinkCreated, onOpenQr }: LinkCreatorProp
                       />
                     </div>
                   ) : (
-                    <div className="px-3.5 py-2.5 bg-slate-100/70 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 rounded-xl text-xs font-mono text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2">
-                      <span className="truncate">
+                    <div className="px-3.5 py-2.5 bg-slate-100/70 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 rounded-xl text-xs font-mono text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2 min-w-0">
+                      <span className="truncate min-w-0">
                         /r/
                         {liveUrlPreview?.valid
                           ? `${liveUrlPreview.brandSlug}-[random]`
                           : '[domain]-[random]'}
                       </span>
-                      <span className="text-[10px] text-slate-400 shrink-0">Domain-Branded</span>
+                      <span className="text-[0.625rem] text-slate-400 shrink-0">Domain-Branded</span>
                     </div>
                   )}
                 </div>

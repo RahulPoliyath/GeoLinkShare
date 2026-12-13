@@ -231,7 +231,7 @@ export function LinksTable({
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleToggleActive(link)}
-                        className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-all active:scale-95 disabled:opacity-50 whitespace-nowrap ${
+                        className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[0.6875rem] font-medium transition-all active:scale-95 disabled:opacity-50 whitespace-nowrap ${
                           link.isActive
                             ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25'
                             : 'bg-slate-200/70 dark:bg-white/5 text-slate-600 dark:text-slate-400 border border-slate-300/70 dark:border-white/10'
@@ -251,11 +251,11 @@ export function LinksTable({
                       </button>
                     </div>
 
-                    <div className="text-[11px] font-mono text-slate-600 dark:text-slate-300 truncate bg-slate-100/70 dark:bg-white/[0.03] px-2.5 py-1.5 rounded-lg border border-slate-200/60 dark:border-white/10">
+                    <div className="text-[0.6875rem] font-mono text-slate-600 dark:text-slate-300 truncate bg-slate-100/70 dark:bg-white/[0.03] px-2.5 py-1.5 rounded-lg border border-slate-200/60 dark:border-white/10">
                       {link.originalUrl}
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                    <div className="flex items-center justify-between gap-2 text-[0.6875rem] text-slate-500 dark:text-slate-400">
                       <span className="font-mono tabular-nums">{formatDate(link.createdAt)}</span>
                       <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
                         <AnimatedNumber value={link.clicksCount} formatter={formatNumber} /> clicks
@@ -267,7 +267,7 @@ export function LinksTable({
                         <button
                           type="button"
                           onClick={() => handleCopy(link.id, link.shortCode)}
-                          className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center p-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/75 dark:bg-white/5 text-slate-600 dark:text-slate-300"
+                          className="min-h-[2.375rem] min-w-[2.375rem] inline-flex items-center justify-center p-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/75 dark:bg-white/5 text-slate-600 dark:text-slate-300"
                           title="Copy Short URL"
                           aria-label="Copy Short URL"
                         >
@@ -282,7 +282,7 @@ export function LinksTable({
                           href={shortUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center p-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/75 dark:bg-white/5 text-slate-600 dark:text-slate-300"
+                          className="min-h-[2.375rem] min-w-[2.375rem] inline-flex items-center justify-center p-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/75 dark:bg-white/5 text-slate-600 dark:text-slate-300"
                           title="Test Redirection"
                           aria-label="Test Redirection"
                         >
@@ -292,7 +292,7 @@ export function LinksTable({
                         <button
                           type="button"
                           onClick={() => onOpenQr(shortUrl, link.title)}
-                          className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center p-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/75 dark:bg-white/5 text-slate-600 dark:text-slate-300"
+                          className="min-h-[2.375rem] min-w-[2.375rem] inline-flex items-center justify-center p-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/75 dark:bg-white/5 text-slate-600 dark:text-slate-300"
                           title="Generate QR Code"
                           aria-label="Generate QR Code"
                         >
@@ -302,7 +302,7 @@ export function LinksTable({
                         <button
                           type="button"
                           onClick={() => onSelectLinkForAnalytics(link.id)}
-                          className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center p-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/75 dark:bg-white/5 text-indigo-600 dark:text-indigo-400"
+                          className="min-h-[2.375rem] min-w-[2.375rem] inline-flex items-center justify-center p-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/75 dark:bg-white/5 text-indigo-600 dark:text-indigo-400"
                           title="View Link Analytics"
                           aria-label="View Link Analytics"
                         >
@@ -316,14 +316,14 @@ export function LinksTable({
                             type="button"
                             disabled={isBusy}
                             onClick={() => handleDelete(link.id)}
-                            className="min-h-[38px] px-3 py-1.5 text-xs font-medium bg-red-600 hover:bg-red-500 text-white rounded-xl transition-colors"
+                            className="min-h-[2.375rem] px-3 py-1.5 text-xs font-medium bg-red-600 hover:bg-red-500 text-white rounded-xl transition-colors"
                           >
                             Confirm
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="min-h-[38px] px-3 py-1.5 text-xs font-medium bg-white/80 dark:bg-white/10 border border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-200 rounded-xl"
+                            className="min-h-[2.375rem] px-3 py-1.5 text-xs font-medium bg-white/80 dark:bg-white/10 border border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-200 rounded-xl"
                           >
                             Cancel
                           </button>
@@ -333,7 +333,7 @@ export function LinksTable({
                           type="button"
                           disabled={isBusy}
                           onClick={() => setConfirmDeleteId(link.id)}
-                          className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center p-2 text-slate-400 hover:text-red-500 hover:bg-red-500/10 rounded-xl transition-colors"
+                          className="min-h-[2.375rem] min-w-[2.375rem] inline-flex items-center justify-center p-2 text-slate-400 hover:text-red-500 hover:bg-red-500/10 rounded-xl transition-colors"
                           title="Delete Shortened Link"
                           aria-label="Delete Shortened Link"
                         >

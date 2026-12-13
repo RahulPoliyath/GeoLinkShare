@@ -119,6 +119,9 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
     renderer.setSize(width, height);
     renderer.setClearColor(0x090308, 1);
 
+    renderer.domElement.style.display = 'block';
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -611,7 +614,7 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-            className="inline-flex items-center gap-2 text-[11px] sm:text-xs font-mono uppercase tracking-widest text-rose-300/95"
+            className="inline-flex items-center gap-2 text-[0.6875rem] sm:text-xs font-mono uppercase tracking-widest text-rose-300/95"
           >
             <ShieldAlert className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-400" />
             <span>Error 403 · Access Locked</span>
@@ -636,7 +639,7 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
         {/* Open Center Window for Interactive Ember Particle Field */}
         <div className="h-44 sm:h-64 lg:h-80 flex items-end justify-center pb-2" aria-hidden="true">
           {!webglUnavailable && (
-            <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-rose-200/70 tracking-wide [text-shadow:0_2px_10px_rgba(9,3,8,0.95)]">
+            <span className="text-[0.625rem] sm:text-[0.6875rem] font-mono tabular-nums text-rose-200/70 tracking-wide [text-shadow:0_2px_10px_rgba(9,3,8,0.95)]">
               Drag to rotate particle field · Click anywhere to pulse
               {pulseCount > 0 ? ` (${pulseCount})` : ''}
             </span>
@@ -664,7 +667,7 @@ export function RefusedTerms3D({ onRetry, isRetrying = false }: RefusedTerms3DPr
               type="button"
               onClick={onRetry}
               disabled={isRetrying}
-              className="group w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 active:scale-[0.98] disabled:opacity-60 text-white font-semibold text-sm transition-all shadow-lg shadow-rose-900/40 whitespace-nowrap"
+              className="group w-full sm:w-auto min-h-[2.75rem] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 active:scale-[0.98] disabled:opacity-60 text-white font-semibold text-sm transition-all shadow-lg shadow-rose-900/40 whitespace-nowrap"
             >
               <RotateCcw className={`w-4 h-4 transition-transform duration-200 group-hover:-rotate-45 ${isRetrying ? 'animate-spin' : ''}`} />
               <span>{isRetrying ? 'Reloading Disclaimer...' : 'Retry & Accept Terms'}</span>

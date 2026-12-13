@@ -407,7 +407,7 @@ export function ScrollMorphWorkspace({
   }, [links.length]);
 
   return (
-    <div ref={rootRef} className="relative z-10">
+    <div ref={rootRef} className="relative z-10 w-full max-w-full overflow-x-clip">
       <div data-morph-span className="space-y-4">
         {/* ==================== CHAPTER 00: CORE URL SHORTENER ==================== */}
         <section
@@ -495,7 +495,7 @@ export function ScrollMorphWorkspace({
                     <button
                       type="button"
                       onClick={() => onNavigateTab('analytics')}
-                      className="group inline-flex items-center gap-2 min-h-[42px] sm:min-h-[44px] px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition-all shadow-lg shadow-indigo-500/25 active:scale-[0.98] whitespace-nowrap"
+                      className="group inline-flex items-center gap-2 min-h-[2.625rem] sm:min-h-[2.75rem] px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition-all shadow-lg shadow-indigo-500/25 active:scale-[0.98] whitespace-nowrap"
                     >
                       <BarChart3 className="w-4 h-4" />
                       <span>Open Live Analytics</span>
@@ -506,7 +506,7 @@ export function ScrollMorphWorkspace({
                   <button
                     type="button"
                     onClick={() => requestSmoothScrollTo('#link-creator-section', -92)}
-                    className="inline-flex items-center gap-2 min-h-[42px] sm:min-h-[44px] px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl border border-slate-200/90 dark:border-white/15 bg-white/80 dark:bg-white/[0.04] hover:border-indigo-500/45 text-slate-800 dark:text-slate-200 text-xs sm:text-sm font-medium transition-all whitespace-nowrap"
+                    className="inline-flex items-center gap-2 min-h-[2.625rem] sm:min-h-[2.75rem] px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl border border-slate-200/90 dark:border-white/15 bg-white/80 dark:bg-white/[0.04] hover:border-indigo-500/45 text-slate-800 dark:text-slate-200 text-xs sm:text-sm font-medium transition-all whitespace-nowrap"
                   >
                     <Link2 className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
                     <span>Create Tracked Link</span>
@@ -541,7 +541,7 @@ export function ScrollMorphWorkspace({
                           onFocus={() => setHoveredBar(idx)}
                           onBlur={() => setHoveredBar(null)}
                           onClick={() => triggerCosmicBurst(0.85)}
-                          className="group flex-1 h-full flex flex-col items-center justify-end gap-2 focus:outline-none"
+                          className="group flex-1 min-w-0 h-full flex flex-col items-center justify-end gap-2 focus:outline-none"
                           aria-label={`Inspect ${bar.label}`}
                         >
                           <div className="w-full flex-1 flex items-end">
@@ -679,7 +679,7 @@ export function ScrollMorphWorkspace({
                     <button
                       type="button"
                       onClick={() => onNavigateTab('analytics')}
-                      className="group inline-flex items-center gap-2 min-h-[42px] sm:min-h-[44px] px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition-all shadow-lg shadow-emerald-500/25 active:scale-[0.98] whitespace-nowrap"
+                      className="group inline-flex items-center gap-2 min-h-[2.625rem] sm:min-h-[2.75rem] px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition-all shadow-lg shadow-emerald-500/25 active:scale-[0.98] whitespace-nowrap"
                     >
                       <Globe2 className="w-4 h-4" />
                       <span>Explore Visitor Map</span>
@@ -690,7 +690,7 @@ export function ScrollMorphWorkspace({
                   <button
                     type="button"
                     onClick={() => triggerCosmicBurst(1.4)}
-                    className="inline-flex items-center gap-2 min-h-[42px] sm:min-h-[44px] px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl border border-slate-200/90 dark:border-white/15 bg-white/80 dark:bg-white/[0.04] hover:border-emerald-500/45 text-slate-800 dark:text-slate-200 text-xs sm:text-sm font-medium transition-all whitespace-nowrap"
+                    className="inline-flex items-center gap-2 min-h-[2.625rem] sm:min-h-[2.75rem] px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl border border-slate-200/90 dark:border-white/15 bg-white/80 dark:bg-white/[0.04] hover:border-emerald-500/45 text-slate-800 dark:text-slate-200 text-xs sm:text-sm font-medium transition-all whitespace-nowrap"
                   >
                     <Layers className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
                     <span>Pulse Starfield</span>
@@ -779,11 +779,11 @@ export function ScrollMorphWorkspace({
                     <button
                       type="button"
                       onClick={() => onNavigateTab('security')}
-                      className="group inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold transition-all shadow-lg shadow-sky-500/25 active:scale-[0.98] whitespace-nowrap"
+                      className="group inline-flex flex-wrap items-center justify-center gap-2 min-h-[2.75rem] max-w-full px-4 sm:px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold transition-all shadow-lg shadow-sky-500/25 active:scale-[0.98]"
                     >
-                      <ShieldCheck className="w-4 h-4" />
+                      <ShieldCheck className="w-4 h-4 shrink-0" />
                       <span>Inspect Security Architecture</span>
-                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
+                      <ArrowRight className="w-3.5 h-3.5 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" />
                     </button>
                   </MagneticShell>
 
@@ -793,7 +793,7 @@ export function ScrollMorphWorkspace({
                       triggerCosmicBurst(1.1);
                       requestSmoothScrollTo('#link-creator-section', -92);
                     }}
-                    className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-white/15 bg-white/80 dark:bg-white/[0.04] hover:border-sky-500/45 text-slate-800 dark:text-slate-200 text-xs sm:text-sm font-medium transition-all whitespace-nowrap"
+                    className="inline-flex items-center gap-2 min-h-[2.75rem] px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-white/15 bg-white/80 dark:bg-white/[0.04] hover:border-sky-500/45 text-slate-800 dark:text-slate-200 text-xs sm:text-sm font-medium transition-all whitespace-nowrap"
                   >
                     <KeyRound className="w-4 h-4 text-sky-500 dark:text-sky-400" />
                     <span>Create Protected Link</span>

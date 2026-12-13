@@ -758,8 +758,8 @@ export function ClickLocationsMap({
       {/* Map Viewport + Selected Visitor Location Inspector */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
         {/* Interactive MapLibre GL + OpenFreeMap 3D Vector Container */}
-        <div className="lg:col-span-2 relative z-0 isolate rounded-2xl overflow-hidden border border-slate-200/80 dark:border-white/15 bg-slate-100 dark:bg-slate-950 min-h-[340px] sm:min-h-[440px]">
-          <div ref={containerRef} className="w-full h-[340px] sm:h-[440px]" />
+        <div className="lg:col-span-2 relative z-0 isolate rounded-2xl overflow-hidden border border-slate-200/80 dark:border-white/15 bg-slate-100 dark:bg-slate-950 min-h-[21.25rem] sm:min-h-[27.5rem]">
+          <div ref={containerRef} className="w-full h-[21.25rem] sm:h-[27.5rem]" />
 
           {mapError && (
             <div className="absolute inset-0 z-[500] flex flex-col items-center justify-center p-6 text-center bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-xs">

@@ -162,7 +162,7 @@ export default function HomePage() {
 
   return (
     <div
-      className={`min-h-[100dvh] flex flex-col relative text-slate-900 dark:text-slate-100 ${
+      className={`min-h-[100dvh] w-full max-w-full overflow-x-clip flex flex-col relative text-slate-900 dark:text-slate-100 ${
         isWebglStageTab ? 'webgl-stage-active' : ''
       }`}
     >
@@ -177,7 +177,7 @@ export default function HomePage() {
       {activeTab === 'shorten' && (
         <section
           aria-label="Hero showcase"
-          className="relative z-10 w-full min-h-[450px] sm:min-h-[540px] lg:min-h-[620px] overflow-hidden bg-[#020813] border-b border-cyan-500/20"
+          className="relative z-10 w-full min-h-[28.125rem] sm:min-h-[33.75rem] lg:min-h-[620px] overflow-hidden bg-[#020813] border-b border-cyan-500/20"
         >
           {/* Interactive 3D Cyan/Blue Particle River & Rotating Wireframe Globe */}
           <HeroParticleGlobe />
@@ -204,14 +204,14 @@ export default function HomePage() {
           </div>
 
           {/* Crisp White Floating UI Elements (center kept open for the 3D globe) */}
-          <div className="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-[450px] sm:min-h-[540px] lg:min-h-[620px] py-6 sm:py-9 lg:py-10 flex flex-col justify-between pointer-events-none">
+          <div className="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-[28.125rem] sm:min-h-[33.75rem] lg:min-h-[620px] py-6 sm:py-9 lg:py-10 flex flex-col justify-between pointer-events-none">
             {/* Upper Floating Headline */}
             <div className="text-center max-w-3xl mx-auto space-y-2 sm:space-y-3">
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-cyan-300 text-[11px] sm:text-xs font-semibold tracking-wide"
+                className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-cyan-300 text-[0.6875rem] sm:text-xs font-semibold tracking-wide"
               >
                 <Sparkles className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
                 <span>Real-Time Analytics</span>
@@ -227,7 +227,7 @@ export default function HomePage() {
             </div>
 
             {/* Unobstructed 3D Globe Center Viewport */}
-            <div className="flex-1 min-h-[110px] sm:min-h-[150px]" aria-hidden="true" />
+            <div className="flex-1 min-h-[6.875rem] sm:min-h-[9.375rem]" aria-hidden="true" />
 
             {/* Lower Floating Subtitle & Crisp White CTAs */}
             <motion.div
@@ -256,7 +256,7 @@ export default function HomePage() {
                         requestSmoothScrollTo('#link-creator-section', -92);
                       }
                     }}
-                    className="group relative overflow-hidden inline-flex items-center gap-2 min-h-[42px] sm:min-h-[44px] px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-white hover:bg-cyan-50 text-[#020813] text-xs sm:text-sm font-semibold transition-all active:scale-[0.98] shadow-[0_8px_28px_rgba(34,240,255,0.22)] whitespace-nowrap"
+                    className="group relative overflow-hidden inline-flex items-center gap-2 min-h-[2.625rem] sm:min-h-[2.75rem] px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-white hover:bg-cyan-50 text-[#020813] text-xs sm:text-sm font-semibold transition-all active:scale-[0.98] shadow-[0_8px_28px_rgba(34,240,255,0.22)] whitespace-nowrap"
                   >
                     <Link2 className="w-4 h-4" />
                     <span>Shorten a Link</span>
@@ -268,7 +268,7 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => handleNavigateTab('analytics')}
-                    className="group inline-flex items-center gap-2 min-h-[42px] sm:min-h-[44px] px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-[#041428]/85 hover:bg-[#07203d] border border-white/25 hover:border-cyan-300/60 text-white text-xs sm:text-sm font-medium transition-all active:scale-[0.98] whitespace-nowrap"
+                    className="group inline-flex items-center gap-2 min-h-[2.625rem] sm:min-h-[2.75rem] px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-[#041428]/85 hover:bg-[#07203d] border border-white/25 hover:border-cyan-300/60 text-white text-xs sm:text-sm font-medium transition-all active:scale-[0.98] whitespace-nowrap"
                   >
                     <Globe2 className="w-4 h-4 text-cyan-300 transition-transform duration-200 group-hover:rotate-12" />
                     <span>Explore Visitor Map</span>
@@ -276,7 +276,7 @@ export default function HomePage() {
                 </MagneticShell>
               </div>
 
-              <div className="flex flex-wrap items-center justify-center gap-x-2.5 sm:gap-x-3 gap-y-1 text-[10px] sm:text-[11px] text-white/75 font-mono tabular-nums pt-0.5">
+              <div className="flex flex-wrap items-center justify-center gap-x-2.5 sm:gap-x-3 gap-y-1 text-[0.625rem] sm:text-[0.6875rem] text-white/75 font-mono tabular-nums pt-0.5">
                 <span>Zero Login Workspace</span>
                 <span aria-hidden="true" className="text-white/40">·</span>
                 <span>

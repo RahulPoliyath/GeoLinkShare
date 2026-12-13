@@ -122,7 +122,7 @@ function QrModalContent({
           type="button"
           onClick={onClose}
           aria-label="Close QR dialog"
-          className="absolute top-3.5 right-3.5 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-900/5 dark:hover:bg-white/10 transition-colors"
+          className="absolute top-3.5 right-3.5 min-w-[2.25rem] min-h-[2.25rem] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-900/5 dark:hover:bg-white/10 transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
@@ -180,7 +180,7 @@ function QrModalContent({
           <button
             type="button"
             onClick={handleCopy}
-            className="flex-1 min-h-[42px] flex items-center justify-center gap-2 py-2.5 px-3 bg-white/80 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 border border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-medium transition-all active:scale-[0.98]"
+            className="flex-1 min-h-[2.625rem] flex items-center justify-center gap-2 py-2.5 px-3 bg-white/80 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 border border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-medium transition-all active:scale-[0.98]"
           >
             <AnimatePresence mode="wait" initial={false}>
               {copied ? (
@@ -215,7 +215,7 @@ function QrModalContent({
             type="button"
             onClick={handleDownload}
             disabled={!qrDataUrl}
-            className="flex-1 min-h-[42px] flex items-center justify-center gap-2 py-2.5 px-3 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white rounded-xl text-xs font-medium transition-all shadow-md shadow-indigo-500/25 disabled:opacity-50"
+            className="flex-1 min-h-[2.625rem] flex items-center justify-center gap-2 py-2.5 px-3 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white rounded-xl text-xs font-medium transition-all shadow-md shadow-indigo-500/25 disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Download PNG</span>
